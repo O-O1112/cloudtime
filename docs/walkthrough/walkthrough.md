@@ -17,11 +17,11 @@
 6. **背景舊版進程衝突提醒**：
    - 本機原背景常駐舊版 `C:\Users\liguo\AppData\Local\CloudTime\cloudtime.exe`（PID 30412），因單實例機制會攔截新版本啟動視窗且佔用覆寫鎖；更新安裝前需先從系統匣「結束 CloudTime」關閉舊進程。
 
-## 2. 最新建置產物
+## 2. v0.1.1 發行與本地建置產物
 
-- **獨立執行檔**：[cloudtime.exe](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/cloudtime.exe)（`12,876,288` bytes）
-- **Windows 安裝程式 (NSIS)**：[CloudTime_0.1.0_x64-setup.exe](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/nsis/CloudTime_0.1.0_x64-setup.exe)（`3,228,644` bytes）
-- **Microsoft Store MSIX 套件**：[CloudTime_0.1.0.0_x64.msix](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/msix/CloudTime_0.1.0.0_x64.msix)（`4,509,223` bytes）
+- **GitHub Release**：https://github.com/O-O1112/cloudtime/releases/tag/v0.1.1 （`Release Windows Bundles` run `47106065021` 成功發佈）
+- **Windows 安裝程式 (NSIS)**：[CloudTime_0.1.1_x64-setup.exe](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/nsis/CloudTime_0.1.1_x64-setup.exe)（本地 `3,229,187` bytes；GitHub Release SHA256：`0B9512A8EA9ACCC6F758FA665B348D46CDA81F033CF4AD58D424FF8C963CE7EA`）
+- **Microsoft Store MSIX 套件**：[CloudTime_0.1.1.0_x64.msix](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/msix/CloudTime_0.1.1.0_x64.msix)（本地 `4,509,139` bytes；GitHub Release SHA256：`502FBF4FCCD1D53CA34672125F5640BEE373A20A06140ED3770536380F12EF36`）
 
 ## 3. 驗證結果
 
