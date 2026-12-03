@@ -16,16 +16,19 @@
    - **修復**：[SettingsPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/SettingsPage.tsx) 與 [OnboardingWizard.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/components/OnboardingWizard.tsx) 改用本地草稿狀態（`dialogueDraft` 於 `onBlur`／`Enter` 提交，避免輸入清空就彈回）及滑桿 200ms 防抖／放開提交；所有 `Enter` 與全域 `Escape` 監聽均加入 `isComposing || keyCode === 229` IME 組字保護；「清除紀錄」加入「再按一次確認清除」雙重確認機制（含 [translations.ts](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/i18n/translations.ts) 雙語詞條）。
 6. **背景舊版進程衝突提醒**：
    - 本機原背景常駐舊版 `C:\Users\liguo\AppData\Local\CloudTime\cloudtime.exe`（PID 30412），因單實例機制會攔截新版本啟動視窗且佔用覆寫鎖；更新安裝前需先從系統匣「結束 CloudTime」關閉舊進程。
+7. **v0.1.2 戰績單專注度不一致與設定頁白話說明優化**：
+   - **戰績單修正（[db.rs](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/src/db.rs)）**：`get_evening_report` 改為直接採用含違規扣分與灰／黑名單權重的 `ov.focus_quality_pct`，避免「違規 16 次、評級 C 卻顯示專注 100%」；應用程式列表分類改用 `dominant_category(w, g, b)` 依累積時長佔比決定主顏色，不再因單次誤觸黑名單頁籤就把整條 `chrome.exe` 塗紅。
+   - **設定頁白話文案（[translations.ts](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/i18n/translations.ts)、[SettingsPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/SettingsPage.tsx)）**：將「白計休息」、「懸浮」、「使用時間」等過於精簡之詞條改為白話中英文名稱並補上單行說明副標。
 
-## 2. v0.1.1 發行與本地建置產物
+## 2. v0.1.2 發行與本地建置產物
 
-- **GitHub Release**：https://github.com/O-O1112/cloudtime/releases/tag/v0.1.1 （`Release Windows Bundles` run `47106065021` 成功發佈）
-- **Windows 安裝程式 (NSIS)**：[CloudTime_0.1.1_x64-setup.exe](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/nsis/CloudTime_0.1.1_x64-setup.exe)（本地 `3,229,187` bytes；GitHub Release SHA256：`0B9512A8EA9ACCC6F758FA665B348D46CDA81F033CF4AD58D424FF8C963CE7EA`）
-- **Microsoft Store MSIX 套件**：[CloudTime_0.1.1.0_x64.msix](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/msix/CloudTime_0.1.1.0_x64.msix)（本地 `4,509,139` bytes；GitHub Release SHA256：`502FBF4FCCD1D53CA34672125F5640BEE373A20A06140ED3770536380F12EF36`）
+- **GitHub Release (`Latest`)**：https://github.com/O-O1112/cloudtime/releases/tag/v0.1.2 （`Release Windows Bundles` run `47224943788` 成功發佈）
+- **Windows 安裝程式 (NSIS)**：[CloudTime_0.1.2_x64-setup.exe](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/nsis/CloudTime_0.1.2_x64-setup.exe)（本地 `3,231,338` bytes；GitHub Release SHA256：`4608769CA27326E43FC2F78EA72E27BF3F13C1492C6EDA64B41134B84A1DD1E2`）
+- **Microsoft Store MSIX 套件**：[CloudTime_0.1.2.0_x64.msix](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/msix/CloudTime_0.1.2.0_x64.msix)（本地 `4,498,587` bytes；GitHub Release SHA256：`52AEDEFFA8D60773032BA64FC64CD8921730E51F745B3A215DC14A0E9463E058`）
 
 ## 3. 驗證結果
 
-- `npm run test`：`Test Files 2 passed (2)`、`Tests 8 passed (8)`（包含 IME `Escape` 忽略測試、雙重點擊清除確認、台詞草稿編輯及中英文 `OnboardingWizard` 測試）
-- `npm run build`：`tsc && vite build` 通過（`67 modules transformed`，JS `286.65 kB` / CSS `33.89 kB`）
-- `cargo test`：`11 passed; 0 failed; 0 ignored`（包含黑名單同程式換標題不連跳、前景 `cloudtime.exe` 不累計時數等測試，無任何程式碼警告）
-- `npm run tauri build` + `scripts/build-msix.ps1`：均以 exit code 0 成功建置。
+- `npm run test`：`Test Files 2 passed (2)`、`Tests 8 passed (8)`
+- `npm run build`：`tsc && vite build` 通過（`67 modules transformed`，JS `288.89 kB` / CSS `34.11 kB`）
+- `cargo test`：`12 passed; 0 failed; 0 ignored`（新增戰績單專注度與主分類測試 `test_evening_report_focus_consistency_and_dominant_app_category`）
+- `npm run tauri build` + `scripts/build-msix.ps1 -Version "0.1.2.0"`：均以 exit code 0 成功建置。
