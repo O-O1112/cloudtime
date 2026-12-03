@@ -548,7 +548,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#3B5BFF]" />
               <span className="text-xs font-extrabold text-[#151D2E]">
-                CloudTime v{runtimeInfo?.version ?? '0.1.0'}
+                CloudTime v{runtimeInfo?.version ?? '0.1.1'}
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#F3F6FB] text-slate-500">
                 {runtimeInfo?.is_msix ? t.msixStoreBadge : t.desktopBadge}

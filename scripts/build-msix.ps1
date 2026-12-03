@@ -1,5 +1,5 @@
 param(
-  [string]$Version = "0.1.0.0",
+  [string]$Version = "0.1.1.0",
   [string]$IdentityName = "O-O1112.CloudTime",
   [string]$Publisher = "CN=O-O1112",
   [string]$PublisherDisplay = "O-O1112",

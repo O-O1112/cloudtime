@@ -159,7 +159,7 @@ describe('App view rendering smoke tests', () => {
           redact_keywords: [],
         }}
         rules={[]}
-        runtimeInfo={{ version: '0.1.0', is_msix: false, autostart_enabled: false }}
+        runtimeInfo={{ version: '0.1.1', is_msix: false, autostart_enabled: false }}
         onUpdateSettings={onUpdateSettings}
         onAddRule={noop}
         onDeleteRule={noop}
