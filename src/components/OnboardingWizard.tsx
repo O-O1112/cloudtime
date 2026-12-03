@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MascotCloud } from './MascotCloud';
 import {
   ClockIcon,
@@ -52,8 +52,66 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const [customBlack, setCustomBlack] = useState('');
   const [customWhite, setCustomWhite] = useState('');
   const [uploadErr, setUploadErr] = useState<string | null>(null);
+  const [dialogueDraft, setDialogueDraft] = useState(settings.custom_dialogue);
+  const [sliderDraft, setSliderDraft] = useState({
+    daily_limit_min: settings.daily_limit_min,
+    session_min: settings.session_min,
+    rest_min: settings.rest_min,
+  });
+  const sliderTimerRef = useRef<number | null>(null);
   const t = getTranslations(settings.locale);
   const curLocale = settings.locale === 'en' ? 'en' : 'zh-TW';
+
+  useEffect(() => {
+    setDialogueDraft(settings.custom_dialogue);
+  }, [settings.custom_dialogue]);
+
+  useEffect(() => {
+    setSliderDraft({
+      daily_limit_min: settings.daily_limit_min,
+      session_min: settings.session_min,
+      rest_min: settings.rest_min,
+    });
+  }, [settings.daily_limit_min, settings.session_min, settings.rest_min]);
+
+  useEffect(() => {
+    return () => {
+      if (sliderTimerRef.current) window.clearTimeout(sliderTimerRef.current);
+    };
+  }, []);
+
+  const updateSlider = (
+    key: 'daily_limit_min' | 'session_min' | 'rest_min',
+    value: number,
+  ) => {
+    setSliderDraft((prev) => ({ ...prev, [key]: value }));
+    if (sliderTimerRef.current) window.clearTimeout(sliderTimerRef.current);
+    sliderTimerRef.current = window.setTimeout(() => {
+      onUpdateSettings({ [key]: value });
+    }, 200);
+  };
+
+  const flushSlider = (
+    key: 'daily_limit_min' | 'session_min' | 'rest_min',
+    value: number,
+  ) => {
+    if (sliderTimerRef.current) {
+      window.clearTimeout(sliderTimerRef.current);
+      sliderTimerRef.current = null;
+    }
+    onUpdateSettings({ [key]: value });
+  };
+
+  const commitDialogue = async () => {
+    const clean = dialogueDraft.trim();
+    if (!clean) {
+      setDialogueDraft(settings.custom_dialogue);
+      return;
+    }
+    if (clean !== settings.custom_dialogue) {
+      await onUpdateSettings({ custom_dialogue: clean });
+    }
+  };
 
   const goStep = (nextStep: number) => {
     setDir(nextStep >= step ? 'next' : 'prev');
@@ -63,6 +121,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const handleComplete = async () => {
     if (closing) return;
     setClosing(true);
+    await commitDialogue();
     setTimeout(async () => {
       await onFinish();
     }, 240);
@@ -98,8 +157,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     e.target.value = '';
   };
 
-  const sessionRatio = Math.min(1, settings.session_min / 120);
-  const restRatio = Math.min(1, settings.rest_min / 30);
+  const sessionRatio = Math.min(1, sliderDraft.session_min / 120);
+  const restRatio = Math.min(1, sliderDraft.rest_min / 30);
   const animClass = dir === 'next' ? 'step-enter-next' : 'step-enter-prev';
 
   return (
@@ -227,7 +286,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                       {t.dailyLimit}
                     </span>
                     <span className="text-[#2DD4BF] tabular-nums">
-                      {Math.round((settings.daily_limit_min / 60) * 10) / 10}h
+                      {Math.round((sliderDraft.daily_limit_min / 60) * 10) / 10}h
                     </span>
                   </div>
                   <input
@@ -235,9 +294,12 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     min={30}
                     max={720}
                     step={30}
-                    value={settings.daily_limit_min}
+                    value={sliderDraft.daily_limit_min}
                     onChange={(e) =>
-                      onUpdateSettings({ daily_limit_min: Number(e.target.value) })
+                      updateSlider('daily_limit_min', Number(e.target.value))
+                    }
+                    onPointerUp={(e) =>
+                      flushSlider('daily_limit_min', Number((e.target as HTMLInputElement).value))
                     }
                     className="w-full accent-[#2DD4BF] cursor-pointer"
                   />
@@ -249,15 +311,18 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                       <EyeIcon className="w-4 h-4 text-[#2DD4BF]" />
                       {t.sessionDuration}
                     </span>
-                    <span className="text-[#2DD4BF] tabular-nums">{settings.session_min}m</span>
+                    <span className="text-[#2DD4BF] tabular-nums">{sliderDraft.session_min}m</span>
                   </div>
                   <input
                     type="range"
                     min={5}
                     max={120}
                     step={5}
-                    value={settings.session_min}
-                    onChange={(e) => onUpdateSettings({ session_min: Number(e.target.value) })}
+                    value={sliderDraft.session_min}
+                    onChange={(e) => updateSlider('session_min', Number(e.target.value))}
+                    onPointerUp={(e) =>
+                      flushSlider('session_min', Number((e.target as HTMLInputElement).value))
+                    }
                     className="w-full accent-[#2DD4BF] cursor-pointer"
                   />
                 </div>
@@ -268,15 +333,18 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                       <ClockIcon className="w-4 h-4 text-[#5EEAD4]" />
                       {t.restDuration}
                     </span>
-                    <span className="text-[#5EEAD4] tabular-nums">{settings.rest_min}m</span>
+                    <span className="text-[#5EEAD4] tabular-nums">{sliderDraft.rest_min}m</span>
                   </div>
                   <input
                     type="range"
                     min={1}
                     max={30}
                     step={1}
-                    value={settings.rest_min}
-                    onChange={(e) => onUpdateSettings({ rest_min: Number(e.target.value) })}
+                    value={sliderDraft.rest_min}
+                    onChange={(e) => updateSlider('rest_min', Number(e.target.value))}
+                    onPointerUp={(e) =>
+                      flushSlider('rest_min', Number((e.target as HTMLInputElement).value))
+                    }
                     className="w-full accent-[#5EEAD4] cursor-pointer"
                   />
                 </div>
@@ -327,10 +395,10 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   </svg>
                   <div className="absolute text-center">
                     <div className="text-lg font-extrabold text-[#151D2E] tabular-nums">
-                      {settings.session_min}m
+                      {sliderDraft.session_min}m
                     </div>
                     <div className="text-xs font-extrabold text-[#0D9488] tabular-nums">
-                      {t.restShort(settings.rest_min)}
+                      {t.restShort(sliderDraft.rest_min)}
                     </div>
                   </div>
                 </div>
@@ -370,6 +438,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     value={customWhite}
                     onChange={(e) => setCustomWhite(e.target.value)}
                     onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                       if (e.key === 'Enter' && customWhite.trim()) {
                         onAddRule(customWhite.trim(), 'title', 'white');
                         setCustomWhite('');
@@ -420,6 +489,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     value={customBlack}
                     onChange={(e) => setCustomBlack(e.target.value)}
                     onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                       if (e.key === 'Enter' && customBlack.trim()) {
                         onAddRule(customBlack.trim(), 'title', 'black');
                         setCustomBlack('');
@@ -460,9 +530,19 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   <div className="text-xs font-extrabold text-white/85">{t.dialogueLabel}</div>
                   <input
                     type="text"
-                    value={settings.custom_dialogue}
+                    value={dialogueDraft}
                     maxLength={120}
-                    onChange={(e) => onUpdateSettings({ custom_dialogue: e.target.value })}
+                    onChange={(e) => setDialogueDraft(e.target.value)}
+                    onBlur={() => {
+                      commitDialogue();
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        commitDialogue();
+                      }
+                    }}
                     className="w-full px-4 py-2 rounded-2xl text-sm font-extrabold text-[#151D2E] bg-white focus:outline-none"
                   />
                   <label className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold bg-white/20 hover:bg-white/30 cursor-pointer">

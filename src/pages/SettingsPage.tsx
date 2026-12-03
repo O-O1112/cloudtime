@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MascotCloud } from '../components/MascotCloud';
 import {
   ClockIcon,
@@ -56,6 +56,78 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [dialogueDraft, setDialogueDraft] = useState(settings.custom_dialogue);
+  const [sliderDraft, setSliderDraft] = useState({
+    daily_limit_min: settings.daily_limit_min,
+    session_min: settings.session_min,
+    rest_min: settings.rest_min,
+    idle_threshold_sec: settings.idle_threshold_sec,
+  });
+  const sliderTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setDialogueDraft(settings.custom_dialogue);
+  }, [settings.custom_dialogue]);
+
+  useEffect(() => {
+    setSliderDraft({
+      daily_limit_min: settings.daily_limit_min,
+      session_min: settings.session_min,
+      rest_min: settings.rest_min,
+      idle_threshold_sec: settings.idle_threshold_sec,
+    });
+  }, [
+    settings.daily_limit_min,
+    settings.session_min,
+    settings.rest_min,
+    settings.idle_threshold_sec,
+  ]);
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const id = window.setTimeout(() => setConfirmClear(false), 4000);
+    return () => window.clearTimeout(id);
+  }, [confirmClear]);
+
+  useEffect(() => {
+    return () => {
+      if (sliderTimerRef.current) window.clearTimeout(sliderTimerRef.current);
+    };
+  }, []);
+
+  const updateSlider = (
+    key: 'daily_limit_min' | 'session_min' | 'rest_min' | 'idle_threshold_sec',
+    value: number,
+  ) => {
+    setSliderDraft((prev) => ({ ...prev, [key]: value }));
+    if (sliderTimerRef.current) window.clearTimeout(sliderTimerRef.current);
+    sliderTimerRef.current = window.setTimeout(() => {
+      onUpdateSettings({ [key]: value });
+    }, 200);
+  };
+
+  const flushSlider = (
+    key: 'daily_limit_min' | 'session_min' | 'rest_min' | 'idle_threshold_sec',
+    value: number,
+  ) => {
+    if (sliderTimerRef.current) {
+      window.clearTimeout(sliderTimerRef.current);
+      sliderTimerRef.current = null;
+    }
+    onUpdateSettings({ [key]: value });
+  };
+
+  const commitDialogue = () => {
+    const clean = dialogueDraft.trim();
+    if (!clean) {
+      setDialogueDraft(settings.custom_dialogue);
+      return;
+    }
+    if (clean !== settings.custom_dialogue) {
+      onUpdateSettings({ custom_dialogue: clean });
+    }
+  };
 
   const whiteRules = rules.filter((r) => r.category === 'white');
   const blackRules = rules.filter((r) => r.category === 'black');
@@ -108,7 +180,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               {t.dailyLimit}
             </span>
             <span className="text-xs font-extrabold text-[#2DD4BF] tabular-nums">
-              {Math.round((settings.daily_limit_min / 60) * 10) / 10}h
+              {Math.round((sliderDraft.daily_limit_min / 60) * 10) / 10}h
             </span>
           </div>
           <input
@@ -116,8 +188,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             min={30}
             max={720}
             step={30}
-            value={settings.daily_limit_min}
-            onChange={(e) => onUpdateSettings({ daily_limit_min: Number(e.target.value) })}
+            value={sliderDraft.daily_limit_min}
+            onChange={(e) => updateSlider('daily_limit_min', Number(e.target.value))}
+            onPointerUp={(e) =>
+              flushSlider('daily_limit_min', Number((e.target as HTMLInputElement).value))
+            }
             className="w-full accent-[#2DD4BF] cursor-pointer"
           />
         </div>
@@ -129,7 +204,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               {t.sessionDuration}
             </span>
             <span className="text-xs font-extrabold text-[#2DD4BF] tabular-nums">
-              {settings.session_min}m
+              {sliderDraft.session_min}m
             </span>
           </div>
           <input
@@ -137,8 +212,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             min={5}
             max={120}
             step={5}
-            value={settings.session_min}
-            onChange={(e) => onUpdateSettings({ session_min: Number(e.target.value) })}
+            value={sliderDraft.session_min}
+            onChange={(e) => updateSlider('session_min', Number(e.target.value))}
+            onPointerUp={(e) =>
+              flushSlider('session_min', Number((e.target as HTMLInputElement).value))
+            }
             className="w-full accent-[#2DD4BF] cursor-pointer"
           />
         </div>
@@ -150,7 +228,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               {t.restDuration}
             </span>
             <span className="text-xs font-extrabold text-[#5EEAD4] tabular-nums">
-              {settings.rest_min}m
+              {sliderDraft.rest_min}m
             </span>
           </div>
           <input
@@ -158,8 +236,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             min={1}
             max={30}
             step={1}
-            value={settings.rest_min}
-            onChange={(e) => onUpdateSettings({ rest_min: Number(e.target.value) })}
+            value={sliderDraft.rest_min}
+            onChange={(e) => updateSlider('rest_min', Number(e.target.value))}
+            onPointerUp={(e) =>
+              flushSlider('rest_min', Number((e.target as HTMLInputElement).value))
+            }
             className="w-full accent-[#5EEAD4] cursor-pointer"
           />
         </div>
@@ -171,7 +252,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               {t.idlePause}
             </span>
             <span className="text-xs font-extrabold text-[#8B8BFF] tabular-nums">
-              {Math.round(settings.idle_threshold_sec / 60)}m
+              {Math.round(sliderDraft.idle_threshold_sec / 60)}m
             </span>
           </div>
           <input
@@ -179,8 +260,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             min={60}
             max={900}
             step={60}
-            value={settings.idle_threshold_sec}
-            onChange={(e) => onUpdateSettings({ idle_threshold_sec: Number(e.target.value) })}
+            value={sliderDraft.idle_threshold_sec}
+            onChange={(e) => updateSlider('idle_threshold_sec', Number(e.target.value))}
+            onPointerUp={(e) =>
+              flushSlider('idle_threshold_sec', Number((e.target as HTMLInputElement).value))
+            }
             className="w-full accent-[#8B8BFF] cursor-pointer"
           />
         </div>
@@ -279,6 +363,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 value={whiteInput}
                 onChange={(e) => setWhiteInput(e.target.value)}
                 onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                   if (e.key === 'Enter' && whiteInput.trim()) {
                     onAddRule(whiteInput.trim(), whiteType, 'white');
                     setWhiteInput('');
@@ -336,6 +421,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 value={blackInput}
                 onChange={(e) => setBlackInput(e.target.value)}
                 onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                   if (e.key === 'Enter' && blackInput.trim()) {
                     onAddRule(blackInput.trim(), blackType, 'black');
                     setBlackInput('');
@@ -369,11 +455,23 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 {t.replayOnboarding}
               </button>
               <button
-                onClick={onClearHistory}
-                className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-rose-50 text-[#E11D48] hover:bg-rose-100 cursor-pointer flex items-center gap-1.5"
+                onClick={() => {
+                  if (!confirmClear) {
+                    setConfirmClear(true);
+                    return;
+                  }
+                  setConfirmClear(false);
+                  onClearHistory();
+                }}
+                onBlur={() => setConfirmClear(false)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold cursor-pointer flex items-center gap-1.5 transition ${
+                  confirmClear
+                    ? 'bg-[#E11D48] text-white'
+                    : 'bg-rose-50 text-[#E11D48] hover:bg-rose-100'
+                }`}
               >
                 <TrashIcon className="w-3.5 h-3.5" />
-                {t.clearHistory}
+                {confirmClear ? t.clearHistoryConfirm : t.clearHistory}
               </button>
             </div>
           </div>
@@ -394,8 +492,16 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="flex-1 w-full space-y-3">
             <input
               type="text"
-              value={settings.custom_dialogue}
-              onChange={(e) => onUpdateSettings({ custom_dialogue: e.target.value })}
+              value={dialogueDraft}
+              onChange={(e) => setDialogueDraft(e.target.value)}
+              onBlur={commitDialogue}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  commitDialogue();
+                }
+              }}
               maxLength={120}
               className="w-full px-4 py-2.5 rounded-2xl text-sm font-extrabold text-[#151D2E] bg-white shadow-sm focus:outline-none"
             />

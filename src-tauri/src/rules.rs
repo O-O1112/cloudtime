@@ -192,11 +192,22 @@ impl TrackerEngine {
             }
         }
 
+        if app_name.eq_ignore_ascii_case("cloudtime.exe") {
+            if self.blacklist_warning_active {
+                self.blacklist_warning_active = false;
+                actions.push(EngineAction::CloseBlacklistWarning);
+            }
+            return actions;
+        }
+
         self.daily_used_sec += step_sec;
         if category == AppCategory::Black {
             self.blacklist_used_sec += step_sec;
         }
-        self.blacklist_warn_cooldown_sec = self.blacklist_warn_cooldown_sec.saturating_sub(step_sec);
+        if !self.blacklist_warning_active {
+            self.blacklist_warn_cooldown_sec =
+                self.blacklist_warn_cooldown_sec.saturating_sub(step_sec);
+        }
 
         let counts_toward_break = match category {
             AppCategory::White => settings.whitelist_counts_for_break,
@@ -246,22 +257,19 @@ impl TrackerEngine {
 
         if settings.blacklist_warning_enabled && !app_name.eq_ignore_ascii_case("cloudtime.exe") {
             if category == AppCategory::Black {
-                let warn_key = format!("{}::{}", app_name.to_lowercase(), window_title.to_lowercase());
+                let app_key = app_name.to_lowercase();
                 if !self.blacklist_warning_active
                     && (self.blacklist_warn_cooldown_sec == 0
-                        || self.last_blacklist_warn_key.as_deref() != Some(&warn_key))
+                        || self.last_blacklist_warn_key.as_deref() != Some(&app_key))
                 {
                     self.blacklist_warning_active = true;
-                    self.last_blacklist_warn_key = Some(warn_key);
+                    self.last_blacklist_warn_key = Some(app_key);
                     self.blacklist_warn_cooldown_sec = 120;
                     actions.push(EngineAction::ShowBlacklistWarning);
                 }
-            } else {
-                if self.blacklist_warning_active {
-                    self.blacklist_warning_active = false;
-                    actions.push(EngineAction::CloseBlacklistWarning);
-                }
-                self.blacklist_warn_cooldown_sec = self.blacklist_warn_cooldown_sec.min(3);
+            } else if self.blacklist_warning_active {
+                self.blacklist_warning_active = false;
+                actions.push(EngineAction::CloseBlacklistWarning);
             }
         }
 
@@ -478,5 +486,49 @@ mod tests {
 
         let next = engine.step_tick(1, "Code.exe", "main.rs", AppCategory::White, 0, &settings, "20:05");
         assert!(next.is_empty());
+    }
+
+    #[test]
+    fn test_blacklist_title_change_and_dismiss_cooldown_do_not_double_trigger() {
+        let mut settings = sample_settings();
+        settings.session_min = 45;
+        let mut engine = TrackerEngine::new("2026-12-01".to_string(), 0, 0, 0);
+
+        let a1 = engine.step_tick(1, "chrome.exe", "YouTube - Video A", AppCategory::Black, 0, &settings, "20:00");
+        assert!(matches!(a1.as_slice(), [EngineAction::ShowBlacklistWarning]));
+
+        // Simulate user dismissing blacklist warning
+        engine.blacklist_warning_active = false;
+        engine.blacklist_warn_cooldown_sec = 120;
+
+        // Changing window title within the same blacklisted app inside cooldown must not double-trigger
+        let a2 = engine.step_tick(1, "chrome.exe", "YouTube - Video B", AppCategory::Black, 0, &settings, "20:00");
+        assert!(a2.is_empty());
+
+        // Switching to a different blacklisted exe triggers immediately
+        let a3 = engine.step_tick(1, "steam.exe", "Steam", AppCategory::Black, 0, &settings, "20:00");
+        assert!(matches!(a3.as_slice(), [EngineAction::ShowBlacklistWarning]));
+    }
+
+    #[test]
+    fn test_cloudtime_foreground_does_not_accumulate_or_trigger_alert() {
+        let mut settings = sample_settings();
+        settings.session_min = 1; // 60 sec
+        let mut engine = TrackerEngine::new("2026-12-01".to_string(), 0, 0, 0);
+        engine.session_elapsed_sec = 59;
+
+        let actions = engine.step_tick(
+            5,
+            "cloudtime.exe",
+            "CloudTime",
+            AppCategory::Gray,
+            0,
+            &settings,
+            "20:00",
+        );
+        assert!(actions.is_empty());
+        assert_eq!(engine.session_elapsed_sec, 59);
+        assert_eq!(engine.daily_used_sec, 0);
+        assert_eq!(engine.mode, TrackerMode::Tracking);
     }
 }

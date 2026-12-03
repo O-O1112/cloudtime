@@ -1,15 +1,46 @@
 use crate::models::TrackerMode;
 use crate::state::AppState;
 use chrono::Local;
-use std::sync::atomic::Ordering;
-use std::sync::Mutex;
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::{Mutex, OnceLock};
 use tauri::{
-    webview::PageLoadEvent, window::Color, AppHandle, Emitter, Manager, PhysicalPosition,
-    PhysicalSize, Position, Size, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+    window::Color, AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Position, Size,
+    WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
 
 // Serializes off-main-thread WebviewWindow creation so concurrent triggers never race on labels.
 static WINDOW_BUILD_LOCK: Mutex<()> = Mutex::new(());
+static TRAY_LAST_SHOWN_MS: AtomicI64 = AtomicI64::new(0);
+static TRAY_LAST_HIDDEN_MS: AtomicI64 = AtomicI64::new(0);
+
+type OverlayGeom = (PhysicalPosition<i32>, PhysicalSize<u32>, f64);
+static OVERLAY_PENDING: OnceLock<Mutex<HashMap<String, (Option<OverlayGeom>, bool, bool)>>> =
+    OnceLock::new();
+
+fn pending_overlays() -> &'static Mutex<HashMap<String, (Option<OverlayGeom>, bool, bool)>> {
+    OVERLAY_PENDING.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn now_ms() -> i64 {
+    Local::now().timestamp_millis()
+}
+
+fn sanitize_floating_coords(app: &AppHandle, raw_x: i32, raw_y: i32) -> (i32, i32) {
+    let mut x = if raw_x < -100 { 1220 } else { raw_x };
+    let mut y = if raw_y < -100 { 640 } else { raw_y };
+    if let Ok(Some(mon)) = app.primary_monitor() {
+        let pos = mon.position();
+        let size = mon.size();
+        let max_x = pos.x + size.width as i32 - 80;
+        let max_y = pos.y + size.height as i32 - 80;
+        if x < pos.x - 40 || x > max_x || y < pos.y - 40 || y > max_y {
+            x = (pos.x + size.width as i32 - 180).max(pos.x + 20);
+            y = (pos.y + size.height as i32 - 220).max(pos.y + 20);
+        }
+    }
+    (x, y)
+}
 
 pub fn show_main_window(app: &AppHandle, tab: Option<&str>) {
     if let Some(win) = app.get_webview_window("main") {
@@ -23,7 +54,7 @@ pub fn show_main_window(app: &AppHandle, tab: Option<&str>) {
 }
 
 pub fn ensure_floating_mascot(app: &AppHandle) {
-    let (enabled, fx, fy) = {
+    let (enabled, raw_x, raw_y) = {
         let state = app.state::<AppState>();
         let db = state.db.lock().unwrap();
         match db.get_settings() {
@@ -31,6 +62,7 @@ pub fn ensure_floating_mascot(app: &AppHandle) {
             Err(_) => (true, 1220, 640),
         }
     };
+    let (fx, fy) = sanitize_floating_coords(app, raw_x, raw_y);
 
     if !enabled {
         let app_c = app.clone();
@@ -81,8 +113,22 @@ pub fn ensure_floating_mascot(app: &AppHandle) {
             let _ = win.set_position(PhysicalPosition::new(fx, fy));
             let _ = win.show();
             let app_clone = app_c.clone();
+            let last_saved = std::sync::Arc::new(Mutex::new((fx, fy, now_ms())));
             win.on_window_event(move |event| match event {
                 WindowEvent::Moved(pos) => {
+                    if pos.x < -150 || pos.y < -150 {
+                        return;
+                    }
+                    let t = now_ms();
+                    if let Ok(mut prev) = last_saved.lock() {
+                        if (pos.x - prev.0).abs() < 8
+                            && (pos.y - prev.1).abs() < 8
+                            || t - prev.2 < 250
+                        {
+                            return;
+                        }
+                        *prev = (pos.x, pos.y, t);
+                    }
                     let state = app_clone.state::<AppState>();
                     if let Ok(db) = state.db.lock() {
                         let _ = db.set_setting("floating_x", &pos.x.to_string());
@@ -102,14 +148,20 @@ pub fn ensure_floating_mascot(app: &AppHandle) {
 }
 
 pub fn toggle_tray_popover(app: &AppHandle) {
+    if now_ms() - TRAY_LAST_HIDDEN_MS.load(Ordering::Relaxed) < 300 {
+        return;
+    }
+
     if let Some(win) = app.get_webview_window("tray-popover") {
         let app_c = app.clone();
         let _ = app.run_on_main_thread(move || {
             if let Some(w) = app_c.get_webview_window("tray-popover") {
                 if w.is_visible().unwrap_or(false) {
+                    TRAY_LAST_HIDDEN_MS.store(now_ms(), Ordering::Relaxed);
                     let _ = w.hide();
                 } else {
                     position_tray_popover(&w, &app_c);
+                    TRAY_LAST_SHOWN_MS.store(now_ms(), Ordering::Relaxed);
                     let _ = w.show();
                     let _ = w.set_focus();
                 }
@@ -124,6 +176,7 @@ pub fn toggle_tray_popover(app: &AppHandle) {
         let _guard = WINDOW_BUILD_LOCK.lock().unwrap();
         if let Some(win) = app_c.get_webview_window("tray-popover") {
             position_tray_popover(&win, &app_c);
+            TRAY_LAST_SHOWN_MS.store(now_ms(), Ordering::Relaxed);
             let _ = win.show();
             let _ = win.set_focus();
             return;
@@ -146,13 +199,18 @@ pub fn toggle_tray_popover(app: &AppHandle) {
 
         if let Ok(win) = builder.build() {
             position_tray_popover(&win, &app_c);
+            TRAY_LAST_SHOWN_MS.store(now_ms(), Ordering::Relaxed);
             let _ = win.show();
             let _ = win.set_focus();
             let win_clone = win.clone();
             let app_clone = app_c.clone();
             win.on_window_event(move |event| match event {
                 WindowEvent::Focused(false) => {
-                    let _ = win_clone.hide();
+                    let t = now_ms();
+                    if t - TRAY_LAST_SHOWN_MS.load(Ordering::Relaxed) > 250 {
+                        TRAY_LAST_HIDDEN_MS.store(t, Ordering::Relaxed);
+                        let _ = win_clone.hide();
+                    }
                 }
                 WindowEvent::CloseRequested { api, .. } => {
                     let state = app_clone.state::<AppState>();
@@ -309,6 +367,10 @@ fn create_single_fullscreen_window(
             "CloudTime 黑名單警告"
         };
 
+        if let Ok(mut pending) = pending_overlays().lock() {
+            pending.insert(label.clone(), (geom, is_primary, is_break_alert));
+        }
+
         let mut builder = WebviewWindowBuilder::new(&app_c, &label, WebviewUrl::App(url.into()))
             .title(title)
             .visible(false)
@@ -325,19 +387,6 @@ fn create_single_fullscreen_window(
                 .position(pos.x as f64 / scale, pos.y as f64 / scale)
                 .inner_size(lw, lh);
         }
-
-        let app_for_load = app_c.clone();
-        builder = builder.on_page_load(move |win, payload| {
-            if matches!(payload.event(), PageLoadEvent::Finished) {
-                let app_r = app_for_load.clone();
-                let win_r = win.clone();
-                let _ = app_for_load.run_on_main_thread(move || {
-                    if is_overlay_still_active(&app_r, is_break_alert) {
-                        reveal_overlay_window(&app_r, &win_r, geom, is_primary);
-                    }
-                });
-            }
-        });
 
         if let Ok(win) = builder.build() {
             let app_clone = app_c.clone();
@@ -358,12 +407,41 @@ fn create_single_fullscreen_window(
     });
 }
 
+pub fn handle_overlay_ready(app: &AppHandle, label: &str) {
+    let meta = pending_overlays()
+        .lock()
+        .ok()
+        .and_then(|map| map.get(label).copied());
+    let (geom, is_primary, is_break_alert) = meta.unwrap_or_else(|| {
+        let is_break = label.starts_with("alert-");
+        let is_prim = label.ends_with("-0");
+        (None, is_prim, is_break)
+    });
+
+    let app_c = app.clone();
+    let label_c = label.to_string();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(win) = app_c.get_webview_window(&label_c) {
+            if is_overlay_still_active(&app_c, is_break_alert) {
+                reveal_overlay_window(&app_c, &win, geom, is_primary);
+            } else {
+                let _ = win.hide();
+                let _ = win.destroy();
+            }
+        }
+    });
+}
+
 pub fn close_alert_overlays(app: &AppHandle) {
+    if let Ok(mut pending) = pending_overlays().lock() {
+        pending.retain(|k, _| !k.starts_with("alert-"));
+    }
     let app_c = app.clone();
     let _ = app.run_on_main_thread(move || {
         for (label, win) in app_c.webview_windows() {
             if label.starts_with("alert-") {
                 let _ = win.hide();
+                let _ = win.destroy();
             }
         }
     });
@@ -481,6 +559,7 @@ pub fn handle_dismiss_blacklist_warning(app: &AppHandle, method: &str) {
                 )
                 .unwrap_or(0);
             engine.blacklist_warning_active = false;
+            engine.blacklist_warn_cooldown_sec = 120;
             engine.today_violations += 1;
             engine.active_violation_id = Some(vid);
             engine.post_violation_active = true;
@@ -548,11 +627,15 @@ pub fn close_blacklist_warning(app: &AppHandle) {
             engine.blacklist_warning_active = false;
         };
     }
+    if let Ok(mut pending) = pending_overlays().lock() {
+        pending.retain(|k, _| !k.starts_with("blacklist-warn-"));
+    }
     let app_c = app.clone();
     let _ = app.run_on_main_thread(move || {
         for (label, win) in app_c.webview_windows() {
             if label.starts_with("blacklist-warn-") {
                 let _ = win.hide();
+                let _ = win.destroy();
             }
         }
     });

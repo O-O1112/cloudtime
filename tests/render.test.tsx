@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import App from '../src/App';
 import { OnboardingWizard } from '../src/components/OnboardingWizard';
+import { FullscreenAlertPage } from '../src/pages/FullscreenAlertPage';
+import { SettingsPage } from '../src/pages/SettingsPage';
 
 describe('App view rendering smoke tests', () => {
   it('renders all window views without throwing', () => {
@@ -91,5 +93,96 @@ describe('App view rendering smoke tests', () => {
     expect(screen.getByText('Welcome to CloudTime')).toBeTruthy();
     fireEvent.click(screen.getByText('Next'));
     expect(screen.getByText('Live Rhythm Preview')).toBeTruthy();
+  });
+
+  it('ignores Escape while IME composition is active on FullscreenAlertPage', () => {
+    const onDismiss = vi.fn().mockResolvedValue(undefined);
+    const noop = vi.fn().mockResolvedValue(undefined);
+    render(
+      <FullscreenAlertPage
+        live={{
+          mode: 'alerting',
+          active_app: 'Code.exe',
+          active_title: 'cloudtime',
+          active_category: 'white',
+          session_elapsed_sec: 2700,
+          session_limit_sec: 2700,
+          rest_remaining_sec: 0,
+          pause_remaining_sec: 0,
+          daily_used_sec: 3600,
+          daily_limit_sec: 21600,
+          blacklist_used_sec: 0,
+          today_violations: 0,
+          mascot_mood: 'alert',
+          custom_dialogue: '時間到囉！',
+        }}
+        settings={null}
+        todos={[]}
+        onAddTodo={noop}
+        onStartRest={noop}
+        onDismiss={onDismiss}
+      />,
+    );
+
+    const imeEsc = new KeyboardEvent('keydown', { key: 'Escape', isComposing: true });
+    window.dispatchEvent(imeEsc);
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    const realEsc = new KeyboardEvent('keydown', { key: 'Escape', isComposing: false });
+    window.dispatchEvent(realEsc);
+    expect(onDismiss).toHaveBeenCalledWith('esc');
+  });
+
+  it('requires two-click confirmation for clearHistory and drafts dialogue changes', () => {
+    const onClearHistory = vi.fn().mockResolvedValue(undefined);
+    const onUpdateSettings = vi.fn().mockResolvedValue(undefined);
+    const noop = vi.fn().mockResolvedValue(undefined);
+    render(
+      <SettingsPage
+        settings={{
+          daily_limit_min: 360,
+          session_min: 45,
+          rest_min: 5,
+          snooze_min: 5,
+          idle_threshold_sec: 180,
+          report_time: '22:00',
+          last_report_date: '',
+          custom_dialogue: '時間到囉！',
+          custom_mascot_data_url: null,
+          floating_enabled: true,
+          floating_x: 1220,
+          floating_y: 640,
+          whitelist_counts_for_break: true,
+          blacklist_warning_enabled: true,
+          onboarding_completed: true,
+          locale: 'zh-TW',
+          redact_keywords: [],
+        }}
+        rules={[]}
+        runtimeInfo={{ version: '0.1.0', is_msix: false, autostart_enabled: false }}
+        onUpdateSettings={onUpdateSettings}
+        onAddRule={noop}
+        onDeleteRule={noop}
+        onUploadMascot={noop}
+        onClearMascot={noop}
+        onClearHistory={onClearHistory}
+        onReplayOnboarding={noop}
+        onToggleAutostart={noop}
+        onExportData={vi.fn().mockResolvedValue('backup.json')}
+      />,
+    );
+
+    fireEvent.click(screen.getByText('清除紀錄'));
+    expect(onClearHistory).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('再按一次確認清除'));
+    expect(onClearHistory).toHaveBeenCalledTimes(1);
+
+    const dialogueInput = screen.getByDisplayValue('時間到囉！') as HTMLInputElement;
+    fireEvent.change(dialogueInput, { target: { value: '' } });
+    expect(dialogueInput.value).toBe('');
+    expect(onUpdateSettings).not.toHaveBeenCalled();
+    fireEvent.change(dialogueInput, { target: { value: '喝水伸懶腰！' } });
+    fireEvent.blur(dialogueInput);
+    expect(onUpdateSettings).toHaveBeenCalledWith({ custom_dialogue: '喝水伸懶腰！' });
   });
 });

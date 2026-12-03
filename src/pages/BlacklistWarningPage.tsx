@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from 'react';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { MascotCloud } from '../components/MascotCloud';
 import { ClockIcon, ShieldAlertIcon } from '../components/icons/GeometricIcons';
 import { useI18n } from '../i18n/translations';
-import { tauriApi } from '../services/tauriApi';
+import { isTauriRuntime, tauriApi } from '../services/tauriApi';
 import type { AppSettings, LiveState } from '../types/models';
 import { formatDurationShort } from '../utils/formatters';
 
@@ -38,7 +39,20 @@ export const BlacklistWarningPage: React.FC<BlacklistWarningPageProps> = ({
     let unlistenFocus: (() => void) | undefined;
     tauriApi.onFocusOverlay(focusNow).then((fn) => (unlistenFocus = fn));
 
+    let rafId = 0;
+    if (isTauriRuntime()) {
+      rafId = window.requestAnimationFrame(() => {
+        try {
+          const label = getCurrentWebviewWindow().label;
+          tauriApi.notifyOverlayReady(label).catch(() => {});
+        } catch {
+          // ignore outside Tauri webview
+        }
+      });
+    }
+
     const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onDismiss('esc');
@@ -46,6 +60,7 @@ export const BlacklistWarningPage: React.FC<BlacklistWarningPageProps> = ({
     };
     window.addEventListener('keydown', onKey, true);
     return () => {
+      window.cancelAnimationFrame(rafId);
       window.clearTimeout(timer);
       unlistenFocus?.();
       window.removeEventListener('keydown', onKey, true);

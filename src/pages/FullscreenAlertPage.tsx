@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { MascotCloud } from '../components/MascotCloud';
 import { ClockIcon } from '../components/icons/GeometricIcons';
 import { useI18n } from '../i18n/translations';
-import { tauriApi } from '../services/tauriApi';
+import { isTauriRuntime, tauriApi } from '../services/tauriApi';
 import type { AppSettings, LiveState, TodoItem } from '../types/models';
 import { formatClockMMSS } from '../utils/formatters';
 
@@ -53,7 +54,20 @@ export const FullscreenAlertPage: React.FC<FullscreenAlertPageProps> = ({
     let unlistenFocus: (() => void) | undefined;
     tauriApi.onFocusOverlay(focusNow).then((fn) => (unlistenFocus = fn));
 
+    let rafId = 0;
+    if (isTauriRuntime()) {
+      rafId = window.requestAnimationFrame(() => {
+        try {
+          const label = getCurrentWebviewWindow().label;
+          tauriApi.notifyOverlayReady(label).catch(() => {});
+        } catch {
+          // ignore outside Tauri webview
+        }
+      });
+    }
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onDismiss('esc');
@@ -61,6 +75,7 @@ export const FullscreenAlertPage: React.FC<FullscreenAlertPageProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown, true);
     return () => {
+      window.cancelAnimationFrame(rafId);
       window.clearTimeout(timer);
       unlistenFocus?.();
       window.removeEventListener('keydown', handleKeyDown, true);
@@ -133,6 +148,7 @@ export const FullscreenAlertPage: React.FC<FullscreenAlertPageProps> = ({
                 value={todoText}
                 onChange={(e) => setTodoText(e.target.value)}
                 onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                   if (e.key === 'Enter') {
                     e.preventDefault();
                     submitTodo();

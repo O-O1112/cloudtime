@@ -163,7 +163,14 @@ pub fn run() {
             let daily_used = db.get_daily_used_sec(&today, true).unwrap_or(0);
             let blacklist_used = db.get_daily_blacklist_sec(&today).unwrap_or(0);
             let violations = db.count_violations_for_date(&today).unwrap_or(0);
-            let engine = TrackerEngine::new(today, daily_used, blacklist_used, violations);
+            let boot_daily_limit_sec = db
+                .get_settings()
+                .map(|s| (s.daily_limit_min as u64).max(1) * 60)
+                .unwrap_or(21600);
+            let mut engine = TrackerEngine::new(today, daily_used, blacklist_used, violations);
+            if daily_used >= boot_daily_limit_sec {
+                engine.daily_limit_alerted = true;
+            }
 
             app.manage(AppState {
                 db: Mutex::new(db),
@@ -220,7 +227,8 @@ pub fn run() {
             commands::save_report_png,
             commands::get_runtime_info,
             commands::set_autostart_enabled,
-            commands::export_user_data
+            commands::export_user_data,
+            commands::overlay_ready
         ])
         .run(tauri::generate_context!())
         .expect("error while running CloudTime");

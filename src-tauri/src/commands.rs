@@ -399,3 +399,9 @@ pub fn export_user_data(state: State<'_, AppState>) -> Result<String, String> {
     std::fs::write(&out_path, json.as_bytes()).map_err(|e| e.to_string())?;
     Ok(out_path.to_string_lossy().to_string())
 }
+
+#[tauri::command]
+pub fn overlay_ready(label: String, app: AppHandle) -> Result<(), String> {
+    crate::overlay::handle_overlay_ready(&app, &label);
+    Ok(())
+}

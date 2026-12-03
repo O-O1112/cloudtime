@@ -356,6 +356,10 @@ export const tauriApi = {
     return 'Documents/CloudTime/CloudTime_資料備份_preview.json';
   },
 
+  async notifyOverlayReady(label: string): Promise<void> {
+    if (isTauriRuntime()) return invoke('overlay_ready', { label });
+  },
+
   async onTick(cb: (state: LiveState) => void): Promise<UnlistenFn> {
     if (isTauriRuntime()) {
       return listen<LiveState>('state://tick', (e) => cb(e.payload));
