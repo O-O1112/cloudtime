@@ -33,37 +33,103 @@
         border-radius: 6px;
         font-size: 13px;
       }
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .lang-pill {
+        display: inline-flex;
+        background: #e2e8f0;
+        padding: 3px;
+        border-radius: 999px;
+      }
+      .lang-pill button {
+        border: 0;
+        background: transparent;
+        color: #475569;
+        font-weight: 800;
+        font-size: 12px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .lang-pill button.active { background: #3b5bff; color: #fff; }
       a { color: #3b5bff; font-weight: 700; text-decoration: none; }
     </style>
   </head>
   <body>
     <div class="wrap">
-      <p><a href="./index.html">&larr; 返回 CloudTime 官網</a></p>
+      <div class="topbar">
+        <a id="backHome" href="./index.html">&larr; 返回 CloudTime 官網</a>
+        <div class="lang-pill" role="group" aria-label="Language">
+          <button id="btnPrivacyZh" class="active" onclick="setPrivacyLocale('zh-TW')">繁體中文</button>
+          <button id="btnPrivacyEn" onclick="setPrivacyLocale('en')">English</button>
+        </div>
+      </div>
       <div class="card">
-        <h1>CloudTime 隱私權政策 / Privacy Policy</h1>
-        <p><strong>生效日期 / Effective Date：</strong>2026-12-03</p>
+        <section id="policyZh">
+          <h1>CloudTime 隱私權政策</h1>
+          <p><strong>生效日期：</strong>2026-12-03</p>
+          <p>CloudTime（「本軟體」）採用 100% 本地優先架構設計，不進行任何雲端傳輸或遙測。</p>
+          <ul>
+            <li><strong>僅限本機處理的資料</strong>：前景視窗執行檔名稱與標題、系統鍵鼠閒置秒數（<code>GetLastInputInfo</code>，絕不側錄按鍵與螢幕畫面）、使用者自訂規則、未完成小記與違規紀錄。</li>
+            <li><strong>零網路上傳與零追蹤</strong>：所有資料僅儲存於本機 <code>%LOCALAPPDATA%\com.cloudtime.assistant\cloudtime.db</code>，無分析 SDK、無廣告追蹤、無帳號伺服器。</li>
+            <li><strong>敏感標題自動遮罩</strong>：符合隱私關鍵字（如 <code>1password</code>、<code>bitwarden</code>、<code>inprivate</code>、<code>無痕</code>、<code>網路銀行</code> 等）的視窗標題會於紀錄前自動替換為 <code>[已遮罩]</code>。</li>
+            <li><strong>資料匯出與清除權利</strong>：可隨時於 App 設定頁面一鍵「匯出 JSON」或「清除紀錄」；移除程式並刪除本機資料目錄即可完整清除所有資料。</li>
+          </ul>
+          <h2>聯絡方式</h2>
+          <p>GitHub Issues：<a href="https://github.com/O-O1112/cloudtime/issues">https://github.com/O-O1112/cloudtime/issues</a></p>
+        </section>
 
-        <h2>繁體中文（台灣）</h2>
-        <p>CloudTime（「本軟體」）採用 100% 本地優先架構設計，不進行任何雲端傳輸或遙測。</p>
-        <ul>
-          <li><strong>僅限本機處理的資料</strong>：前景視窗執行檔名稱與標題、系統鍵鼠閒置秒數（<code>GetLastInputInfo</code>，絕不側錄按鍵與螢幕畫面）、使用者自訂規則、未完成小記與違規紀錄。</li>
-          <li><strong>零網路上傳與零追蹤</strong>：所有資料僅儲存於本機 <code>%LOCALAPPDATA%\com.cloudtime.assistant\cloudtime.db</code>，無分析 SDK、無廣告追蹤、無帳號伺服器。</li>
-          <li><strong>敏感標題自動遮罩</strong>：符合隱私關鍵字（如 <code>1password</code>、<code>bitwarden</code>、<code>inprivate</code>、<code>無痕</code>、<code>網路銀行</code> 等）的視窗標題會於紀錄前自動替換為 <code>[已遮罩]</code>。</li>
-          <li><strong>資料匯出與清除權利</strong>：可隨時於 App 設定頁面一鍵「匯出 JSON」或「清除紀錄」；移除程式並刪除本機資料目錄即可完整清除所有資料。</li>
-        </ul>
-
-        <h2>English</h2>
-        <p>CloudTime ("the Application") is a 100% local-first, zero-telemetry Windows desktop application.</p>
-        <ul>
-          <li><strong>Data Processed On-Device Only</strong>: Foreground executable name and window title, system input idle duration via Windows <code>GetLastInputInfo</code> (zero keylogging or screen recording), user-defined rules, quick-note todos, and violation timestamps.</li>
-          <li><strong>Zero Telemetry &amp; No Cloud Transmission</strong>: All data stays locally inside <code>%LOCALAPPDATA%\com.cloudtime.assistant\cloudtime.db</code>. We do not embed ads, analytics SDKs, or remote sync servers.</li>
-          <li><strong>Automatic Title Redaction</strong>: Sensitive titles matching configured keywords (such as <code>1password</code>, <code>bitwarden</code>, <code>inprivate</code>, <code>incognito</code>, or <code>bank</code>) are redacted to <code>[已遮罩]</code> before storage.</li>
-          <li><strong>Export &amp; Deletion</strong>: Users may export all records to JSON or erase all local history at any time in Settings.</li>
-        </ul>
-
-        <h2>聯絡方式 / Contact</h2>
-        <p>GitHub Issues: <a href="https://github.com/O-O1112/cloudtime/issues">https://github.com/O-O1112/cloudtime/issues</a></p>
+        <section id="policyEn" style="display:none;">
+          <h1>CloudTime Privacy Policy</h1>
+          <p><strong>Effective Date:</strong> 2026-12-03</p>
+          <p>CloudTime ("the Application") is a 100% local-first, zero-telemetry Windows desktop application.</p>
+          <ul>
+            <li><strong>Data Processed On-Device Only</strong>: Foreground executable name and window title, system input idle duration via Windows <code>GetLastInputInfo</code> (zero keylogging or screen recording), user-defined rules, quick-note todos, and violation timestamps.</li>
+            <li><strong>Zero Telemetry &amp; No Cloud Transmission</strong>: All data stays locally inside <code>%LOCALAPPDATA%\com.cloudtime.assistant\cloudtime.db</code>. We do not embed ads, analytics SDKs, or remote sync servers.</li>
+            <li><strong>Automatic Title Redaction</strong>: Sensitive titles matching configured keywords (such as <code>1password</code>, <code>bitwarden</code>, <code>inprivate</code>, <code>incognito</code>, or <code>bank</code>) are redacted to <code>[已遮罩]</code> before storage.</li>
+            <li><strong>Export &amp; Deletion</strong>: Users may export all records to JSON or erase all local history at any time in Settings, and remove the local data directory to delete everything cleanly.</li>
+          </ul>
+          <h2>Contact</h2>
+          <p>GitHub Issues: <a href="https://github.com/O-O1112/cloudtime/issues">https://github.com/O-O1112/cloudtime/issues</a></p>
+        </section>
       </div>
     </div>
+    <script>
+      function setPrivacyLocale(loc) {
+        var isEn = loc === 'en';
+        try { localStorage.setItem('cloudtime_site_locale', isEn ? 'en' : 'zh-TW'); } catch (e) {}
+        document.documentElement.lang = isEn ? 'en' : 'zh-Hant';
+        document.title = isEn ? 'Privacy Policy — CloudTime' : '隱私權政策 — CloudTime';
+        document.getElementById('btnPrivacyZh').classList.toggle('active', !isEn);
+        document.getElementById('btnPrivacyEn').classList.toggle('active', isEn);
+        document.getElementById('policyZh').style.display = isEn ? 'none' : 'block';
+        document.getElementById('policyEn').style.display = isEn ? 'block' : 'none';
+        var back = document.getElementById('backHome');
+        back.href = isEn ? './en/' : './index.html?lang=zh-TW';
+        back.innerHTML = isEn ? '&larr; Back to CloudTime' : '&larr; 返回 CloudTime 官網';
+      }
+
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var q = params.get('lang');
+        if (q === 'en' || q === 'zh-TW') {
+          setPrivacyLocale(q);
+          return;
+        }
+        var saved = null;
+        try { saved = localStorage.getItem('cloudtime_site_locale'); } catch (e) {}
+        if (saved === 'en' || saved === 'zh-TW') {
+          setPrivacyLocale(saved);
+        } else if (navigator.language && !navigator.language.toLowerCase().startsWith('zh')) {
+          setPrivacyLocale('en');
+        }
+      })();
+    </script>
   </body>
 </html>

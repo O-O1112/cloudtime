@@ -4,6 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CloudTime — Windows Screen Time &amp; Focus Assistant</title>
+    <link rel="alternate" hreflang="zh-Hant" href="https://o-o1112.github.io/cloudtime/" />
+    <link rel="alternate" hreflang="en" href="https://o-o1112.github.io/cloudtime/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://o-o1112.github.io/cloudtime/en/" />
     <meta
       name="description"
       content="100% local-first, zero-telemetry Windows 11/10 screen time assistant with variable break rhythms, blacklist guard, multi-monitor lockscreen notes, and evening reports."
@@ -67,21 +70,23 @@
       .nav-links a.cta { background: var(--navy); color: #fff; }
       .lang-pill {
         display: inline-flex;
-        background: var(--bg);
+        background: #eef2ff;
         padding: 3px;
         border-radius: 999px;
+        border: 1px solid rgba(59, 91, 255, 0.16);
       }
       .lang-pill button {
         border: 0;
         background: transparent;
-        color: #64748b;
+        color: #475569;
         font-weight: 800;
-        font-size: 11px;
-        padding: 5px 10px;
+        font-size: 12px;
+        padding: 6px 12px;
         border-radius: 999px;
         cursor: pointer;
+        transition: 0.18s ease;
       }
-      .lang-pill button.active { background: var(--navy); color: #fff; }
+      .lang-pill button.active { background: var(--cobalt); color: #fff; }
       .hero {
         display: grid;
         grid-template-columns: 1.25fr 1fr;
@@ -245,11 +250,11 @@
         </a>
         <nav class="nav-links">
           <a href="#features" data-i18n="navFeatures">核心功能</a>
-          <a href="./privacy.html" data-i18n="navPrivacy">隱私政策</a>
+          <a href="./privacy.html" data-privacy-link data-i18n="navPrivacy">隱私政策</a>
           <a href="https://github.com/O-O1112/cloudtime">GitHub</a>
           <div class="lang-pill" role="group" aria-label="Language">
-            <button id="btnLangZh" class="active" onclick="setSiteLocale('zh-TW')">繁中</button>
-            <button id="btnLangEn" onclick="setSiteLocale('en')">EN</button>
+            <button id="btnLangZh" class="active" onclick="setSiteLocale('zh-TW')">繁體中文</button>
+            <button id="btnLangEn" onclick="setSiteLocale('en')">English</button>
           </div>
           <a class="cta" href="https://github.com/O-O1112/cloudtime/releases/latest" data-i18n="navDownload">免費下載</a>
         </nav>
@@ -347,13 +352,14 @@
             所有視窗時間紀錄僅寫入本機資料庫，零雲端同步、零帳號登入、零分析 SDK。密碼管理員與無痕瀏覽標題會自動遮罩為 [已遮罩]，並支援隨時匯出 JSON 或一鍵清除。
           </p>
         </div>
-        <a class="btn" style="background:var(--navy);color:#fff;" href="./privacy.html" data-i18n="btnReadPrivacy">閱讀完整隱私權政策</a>
+        <a class="btn" style="background:var(--navy);color:#fff;" href="./privacy.html" data-privacy-link data-i18n="btnReadPrivacy">閱讀完整隱私權政策</a>
       </section>
 
       <footer>
         <span>Copyright (c) 2026 O-O1112 / CloudTime Contributors (MIT License)</span>
         <span>
-          <a href="./privacy.html" data-i18n="footerPrivacy">隱私政策</a> ・
+          <a href="./privacy.html" data-privacy-link data-i18n="footerPrivacy">隱私政策</a> ・
+          <a href="./en/">English</a> ・
           <a href="https://github.com/O-O1112/cloudtime">GitHub</a> ・
           <a href="https://github.com/O-O1112/cloudtime/issues" data-i18n="footerIssues">問題回報</a>
         </span>
@@ -363,6 +369,7 @@
     <script>
       var SITE_DICT = {
         'zh-TW': {
+          pageTitle: 'CloudTime 雲時 — Windows 螢幕時間與專注小助手',
           brandName: 'CloudTime 雲時',
           navFeatures: '核心功能',
           navPrivacy: '隱私政策',
@@ -395,6 +402,7 @@
           footerIssues: '問題回報'
         },
         en: {
+          pageTitle: 'CloudTime — Windows Screen Time & Focus Assistant',
           brandName: 'CloudTime',
           navFeatures: 'Features',
           navPrivacy: 'Privacy',
@@ -443,13 +451,14 @@
         speech.textContent = mode === 'happy' ? dict.speechHappy : mode === 'angry' ? dict.speechAngry : dict.speechNormal;
       }
 
-      function setSiteLocale(loc) {
+      function setSiteLocale(loc, skipUrlSync) {
         currentLocale = loc === 'en' ? 'en' : 'zh-TW';
         try { localStorage.setItem('cloudtime_site_locale', currentLocale); } catch (e) {}
         document.documentElement.lang = currentLocale === 'en' ? 'en' : 'zh-Hant';
         document.getElementById('btnLangZh').classList.toggle('active', currentLocale === 'zh-TW');
         document.getElementById('btnLangEn').classList.toggle('active', currentLocale === 'en');
         var dict = SITE_DICT[currentLocale];
+        if (dict.pageTitle) document.title = dict.pageTitle;
         document.querySelectorAll('[data-i18n]').forEach(function (el) {
           var key = el.getAttribute('data-i18n');
           if (dict[key]) el.textContent = dict[key];
@@ -458,16 +467,34 @@
           var key = el.getAttribute('data-i18n-html');
           if (dict[key]) el.innerHTML = dict[key];
         });
+        document.querySelectorAll('[data-privacy-link]').forEach(function (el) {
+          el.setAttribute('href', currentLocale === 'en' ? './privacy.html?lang=en' : './privacy.html?lang=zh-TW');
+        });
+        if (!skipUrlSync && window.history && window.history.replaceState) {
+          try {
+            var nextUrl = new URL(window.location.href);
+            nextUrl.searchParams.set('lang', currentLocale);
+            window.history.replaceState({}, '', nextUrl.toString());
+          } catch (e) {}
+        }
         setPreview(currentMode, document.querySelector('.mode-tabs button.active'));
       }
 
       (function initLocale() {
+        var params = new URLSearchParams(window.location.search);
+        var queryLang = params.get('lang');
+        if (queryLang === 'en' || queryLang === 'zh-TW') {
+          setSiteLocale(queryLang, true);
+          return;
+        }
         var saved = null;
         try { saved = localStorage.getItem('cloudtime_site_locale'); } catch (e) {}
         if (saved === 'en' || saved === 'zh-TW') {
-          setSiteLocale(saved);
+          setSiteLocale(saved, true);
         } else if (navigator.language && !navigator.language.toLowerCase().startsWith('zh')) {
-          setSiteLocale('en');
+          setSiteLocale('en', true);
+        } else {
+          setSiteLocale('zh-TW', true);
         }
       })();
     </script>

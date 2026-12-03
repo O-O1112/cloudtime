@@ -4,8 +4,8 @@
 
 > A 100% local-first, zero-telemetry Windows 11/10 desktop screen time assistant built with Tauri v2, Rust, SQLite, and React/TypeScript. Features rounded Bento visual design, a transparent floating cloud mascot, multi-monitor fullscreen break & blacklist guards, lockscreen quick notes, deep analytics charts, and nightly shareable scorecards.
 
-- **Official Website**: https://o-o1112.github.io/cloudtime/
-- **Privacy Policy**: https://o-o1112.github.io/cloudtime/privacy.html
+- **Official Website**: https://o-o1112.github.io/cloudtime/en/
+- **Privacy Policy**: https://o-o1112.github.io/cloudtime/privacy.html?lang=en
 - **License**: [MIT License](LICENSE)
 
 ## Key Features
