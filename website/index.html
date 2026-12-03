@@ -206,6 +206,67 @@
         justify-content: space-between;
         gap: 20px;
       }
+      .showcase { margin-bottom: 24px; }
+      .showcase-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      .showcase-tabs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        background: var(--bg);
+        padding: 5px;
+        border-radius: 999px;
+      }
+      .showcase-tabs button {
+        border: 0;
+        background: transparent;
+        color: #475569;
+        font-weight: 800;
+        font-size: 12px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: 0.18s ease;
+      }
+      .showcase-tabs button.active { background: var(--navy); color: #fff; }
+      .showcase-stage {
+        border-radius: 22px;
+        overflow: hidden;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        background: #0f172a;
+        box-shadow: 0 20px 48px -20px rgba(15, 23, 42, 0.25);
+      }
+      .showcase-stage img { display: block; width: 100%; height: auto; }
+      .showcase-caption {
+        margin-top: 14px;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #475569;
+      }
+      .showcase-thumbs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 14px;
+      }
+      .thumb-btn {
+        padding: 0;
+        border: 2px solid transparent;
+        border-radius: 14px;
+        overflow: hidden;
+        cursor: pointer;
+        background: var(--bg);
+        transition: transform 0.16s ease, border-color 0.16s ease;
+      }
+      .thumb-btn:hover { transform: translateY(-2px); }
+      .thumb-btn.active { border-color: var(--cobalt); }
+      .thumb-btn img { display: block; width: 100%; height: auto; }
       footer {
         margin-top: 44px;
         display: flex;
@@ -219,6 +280,7 @@
       footer a { color: var(--navy); text-decoration: none; }
       @media (max-width: 860px) {
         .hero, .bento-grid { grid-template-columns: 1fr; }
+        .showcase-thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
     </style>
   </head>
@@ -345,6 +407,40 @@
         </article>
       </section>
 
+      <section id="showcase" class="card-light showcase">
+        <div class="showcase-head">
+          <div>
+            <h2 style="margin:0;font-size:22px;font-weight:800;" data-i18n="showcaseTitle">實機介面預覽</h2>
+          </div>
+          <div class="showcase-tabs" role="tablist" aria-label="Screenshots">
+            <button class="active" data-shot="overview" onclick="setShot('overview')" data-i18n="shotOverview">儀表板總覽</button>
+            <button data-shot="analytics" onclick="setShot('analytics')" data-i18n="shotAnalytics">深度統計圖表</button>
+            <button data-shot="alert" onclick="setShot('alert')" data-i18n="shotAlert">全螢幕休息鎖定</button>
+            <button data-shot="report" onclick="setShot('report')" data-i18n="shotReport">夜間戰績單</button>
+          </div>
+        </div>
+        <div class="showcase-stage">
+          <img id="showcaseMainImg" src="./assets/screenshots/overview-zh.png" alt="CloudTime UI Preview" />
+        </div>
+        <div id="showcaseCaption" class="showcase-caption" data-i18n="shotOverviewDesc">
+          Bento 總覽儀表板：整合 24 小時時間軸、5 軸專注雷達、違規進度條與今日視窗明細。
+        </div>
+        <div class="showcase-thumbs">
+          <button class="thumb-btn active" data-shot="overview" onclick="setShot('overview')">
+            <img data-thumb="overview" src="./assets/screenshots/overview-zh.png" alt="Overview preview" loading="lazy" />
+          </button>
+          <button class="thumb-btn" data-shot="analytics" onclick="setShot('analytics')">
+            <img data-thumb="analytics" src="./assets/screenshots/analytics-zh.png" alt="Analytics preview" loading="lazy" />
+          </button>
+          <button class="thumb-btn" data-shot="alert" onclick="setShot('alert')">
+            <img data-thumb="alert" src="./assets/screenshots/alert-zh.png" alt="Fullscreen alert preview" loading="lazy" />
+          </button>
+          <button class="thumb-btn" data-shot="report" onclick="setShot('report')">
+            <img data-thumb="report" src="./assets/screenshots/report-zh.png" alt="Evening report preview" loading="lazy" />
+          </button>
+        </div>
+      </section>
+
       <section class="card-light privacy-strip">
         <div style="max-width:640px;">
           <h2 style="margin:0 0 8px;font-size:20px;font-weight:800;" data-i18n="privacyTitle">純本地 SQLite ・ 敏感標題自動遮罩</h2>
@@ -395,6 +491,15 @@
           f3Badge: '03 / 夜間戰績單與深度分析',
           f3Title: '高密度圖表一覽專注節奏',
           f3Desc: '提供 24H 時間軸、7x24 熱力圖、5 軸專注雷達與視窗拆解；每晚定時產出 S / A+ / B / C 戰績單並支援 PNG 匯出。',
+          showcaseTitle: '實機介面預覽',
+          shotOverview: '儀表板總覽',
+          shotAnalytics: '深度統計圖表',
+          shotAlert: '全螢幕休息鎖定',
+          shotReport: '夜間戰績單',
+          shotOverviewDesc: 'Bento 總覽儀表板：整合 24 小時時間軸、5 軸專注雷達、違規計數與今日視窗明細。',
+          shotAnalyticsDesc: '深度統計圖庫：7 日堆疊長條、比例方塊 Treemap、專注曲線與 7x24 作息熱力圖。',
+          shotAlertDesc: '多螢幕全螢幕提醒：休息倒數同時保留「未完成小記」輸入框，避免靈感中斷。',
+          shotReportDesc: '夜間戰績單：每晚定時彙整螢幕時間、專注佔比與 S / A+ / B / C 評級卡，支援一鍵匯出 PNG。',
           privacyTitle: '純本地 SQLite ・ 敏感標題自動遮罩',
           privacyDesc: '所有視窗時間紀錄僅寫入本機資料庫，零雲端同步、零帳號登入、零分析 SDK。密碼管理員與無痕瀏覽標題會自動遮罩為 [已遮罩]，並支援隨時匯出 JSON 或一鍵清除。',
           btnReadPrivacy: '閱讀完整隱私權政策',
@@ -428,6 +533,15 @@
           f3Badge: '03 / Analytics & Evening Scorecard',
           f3Title: 'High-density charts & shareable cards',
           f3Desc: 'Inspect 24h timelines, 7x24 heatmaps, 5-axis focus radars, and window breakdowns—plus nightly S/A+/B/C scorecards exported as PNG.',
+          showcaseTitle: 'Live UI Preview',
+          shotOverview: 'Overview',
+          shotAnalytics: 'Analytics',
+          shotAlert: 'Screen Guard',
+          shotReport: 'Evening Report',
+          shotOverviewDesc: 'Bento Overview Dashboard combining 24h stacked timeline, 5-axis focus radar, violation tracker, and live window rows.',
+          shotAnalyticsDesc: 'Deep Analytics Gallery with 7-day stacked bars, app-share treemap, focus trendline, and 7x24 habit heatmap.',
+          shotAlertDesc: 'Multi-monitor fullscreen break overlay featuring a quick-note todo bar so deep thoughts are never lost.',
+          shotReportDesc: 'Shareable Evening Scorecard grading daily screen time, focus quality, and violations with one-click PNG export.',
           privacyTitle: 'Local SQLite Only ・ Automatic Title Redaction',
           privacyDesc: 'Zero cloud sync, zero accounts, zero analytics SDKs. Password managers and incognito titles are redacted immediately on capture, and you can export JSON or wipe data anytime.',
           btnReadPrivacy: 'Read Privacy Policy',
@@ -438,6 +552,41 @@
 
       var currentLocale = 'zh-TW';
       var currentMode = 'normal';
+      var currentShot = 'overview';
+
+      function getShotCaptionKey(shot) {
+        return shot === 'analytics'
+          ? 'shotAnalyticsDesc'
+          : shot === 'alert'
+          ? 'shotAlertDesc'
+          : shot === 'report'
+          ? 'shotReportDesc'
+          : 'shotOverviewDesc';
+      }
+
+      function setShot(shot) {
+        currentShot = shot;
+        var suffix = currentLocale === 'en' ? 'en' : 'zh';
+        var mainImg = document.getElementById('showcaseMainImg');
+        if (mainImg) mainImg.src = './assets/screenshots/' + shot + '-' + suffix + '.png';
+        document.querySelectorAll('[data-shot]').forEach(function (el) {
+          el.classList.toggle('active', el.getAttribute('data-shot') === shot);
+        });
+        var dict = SITE_DICT[currentLocale];
+        var cap = document.getElementById('showcaseCaption');
+        if (cap && dict[getShotCaptionKey(shot)]) {
+          cap.textContent = dict[getShotCaptionKey(shot)];
+        }
+      }
+
+      function syncScreenshotThumbs() {
+        var suffix = currentLocale === 'en' ? 'en' : 'zh';
+        document.querySelectorAll('[data-thumb]').forEach(function (img) {
+          var name = img.getAttribute('data-thumb');
+          img.src = './assets/screenshots/' + name + '-' + suffix + '.png';
+        });
+        setShot(currentShot);
+      }
 
       function setPreview(mode, btn) {
         currentMode = mode;
@@ -478,6 +627,7 @@
           } catch (e) {}
         }
         setPreview(currentMode, document.querySelector('.mode-tabs button.active'));
+        syncScreenshotThumbs();
       }
 
       (function initLocale() {

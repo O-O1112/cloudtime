@@ -24,6 +24,12 @@ export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && Boolean(window.__TAURI_INTERNALS__);
 }
 
+const previewLang =
+  typeof window !== 'undefined' && !isTauriRuntime()
+    ? new URLSearchParams(window.location.search).get('lang')
+    : null;
+const isPreviewEn = previewLang === 'en';
+
 // Browser-preview mock state for non-Tauri development
 const mockSettings: AppSettings = {
   daily_limit_min: 360,
@@ -33,7 +39,9 @@ const mockSettings: AppSettings = {
   idle_threshold_sec: 180,
   report_time: '22:00',
   last_report_date: '',
-  custom_dialogue: '時間到囉！起來喝水吧～',
+  custom_dialogue: isPreviewEn
+    ? 'Time for a break! Stretch and hydrate.'
+    : '時間到囉！起來喝水吧～',
   custom_mascot_data_url: null,
   floating_enabled: true,
   floating_x: 1220,
@@ -41,7 +49,7 @@ const mockSettings: AppSettings = {
   whitelist_counts_for_break: true,
   blacklist_warning_enabled: true,
   onboarding_completed: true,
-  locale: 'zh-TW',
+  locale: isPreviewEn ? 'en' : 'zh-TW',
   redact_keywords: ['1password', 'bitwarden', 'keepass', 'inprivate', '無痕', '銀行'],
 };
 

@@ -8,6 +8,19 @@
 - **Privacy Policy**: https://o-o1112.github.io/cloudtime/privacy.html?lang=en
 - **License**: [MIT License](LICENSE)
 
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="website/assets/screenshots/overview-en.png" alt="CloudTime Overview Dashboard" /></td>
+    <td><img src="website/assets/screenshots/analytics-en.png" alt="CloudTime Deep Analytics" /></td>
+  </tr>
+  <tr>
+    <td><img src="website/assets/screenshots/alert-en.png" alt="CloudTime Multi-Monitor Break Guard" /></td>
+    <td><img src="website/assets/screenshots/report-en.png" alt="CloudTime Evening Report Card" /></td>
+  </tr>
+</table>
+
 ## Key Features
 
 - **Bilingual UI (English & Traditional Chinese)**: Instant `EN / 繁中` switching in the header, onboarding wizard, and Settings—synced live across all windows and the Windows system tray menu.

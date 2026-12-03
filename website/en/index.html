@@ -203,6 +203,67 @@
         justify-content: space-between;
         gap: 20px;
       }
+      .showcase { margin-bottom: 24px; }
+      .showcase-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      .showcase-tabs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        background: var(--bg);
+        padding: 5px;
+        border-radius: 999px;
+      }
+      .showcase-tabs button {
+        border: 0;
+        background: transparent;
+        color: #475569;
+        font-weight: 800;
+        font-size: 12px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: 0.18s ease;
+      }
+      .showcase-tabs button.active { background: var(--navy); color: #fff; }
+      .showcase-stage {
+        border-radius: 22px;
+        overflow: hidden;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        background: #0f172a;
+        box-shadow: 0 20px 48px -20px rgba(15, 23, 42, 0.25);
+      }
+      .showcase-stage img { display: block; width: 100%; height: auto; }
+      .showcase-caption {
+        margin-top: 14px;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #475569;
+      }
+      .showcase-thumbs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 14px;
+      }
+      .thumb-btn {
+        padding: 0;
+        border: 2px solid transparent;
+        border-radius: 14px;
+        overflow: hidden;
+        cursor: pointer;
+        background: var(--bg);
+        transition: transform 0.16s ease, border-color 0.16s ease;
+      }
+      .thumb-btn:hover { transform: translateY(-2px); }
+      .thumb-btn.active { border-color: var(--cobalt); }
+      .thumb-btn img { display: block; width: 100%; height: auto; }
       footer {
         margin-top: 44px;
         display: flex;
@@ -216,6 +277,7 @@
       footer a { color: var(--navy); text-decoration: none; }
       @media (max-width: 860px) {
         .hero, .bento-grid { grid-template-columns: 1fr; }
+        .showcase-thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
     </style>
   </head>
@@ -342,6 +404,40 @@
         </article>
       </section>
 
+      <section id="showcase" class="card-light showcase">
+        <div class="showcase-head">
+          <div>
+            <h2 style="margin:0;font-size:22px;font-weight:800;">Live UI Preview</h2>
+          </div>
+          <div class="showcase-tabs" role="tablist" aria-label="Screenshots">
+            <button class="active" data-shot="overview" onclick="setShot('overview')">Overview</button>
+            <button data-shot="analytics" onclick="setShot('analytics')">Analytics</button>
+            <button data-shot="alert" onclick="setShot('alert')">Screen Guard</button>
+            <button data-shot="report" onclick="setShot('report')">Evening Report</button>
+          </div>
+        </div>
+        <div class="showcase-stage">
+          <img id="showcaseMainImg" src="../assets/screenshots/overview-en.png" alt="CloudTime UI Preview" />
+        </div>
+        <div id="showcaseCaption" class="showcase-caption">
+          Bento Overview Dashboard combining 24h stacked timeline, 5-axis focus radar, violation tracker, and live window rows.
+        </div>
+        <div class="showcase-thumbs">
+          <button class="thumb-btn active" data-shot="overview" onclick="setShot('overview')">
+            <img src="../assets/screenshots/overview-en.png" alt="Overview preview" loading="lazy" />
+          </button>
+          <button class="thumb-btn" data-shot="analytics" onclick="setShot('analytics')">
+            <img src="../assets/screenshots/analytics-en.png" alt="Analytics preview" loading="lazy" />
+          </button>
+          <button class="thumb-btn" data-shot="alert" onclick="setShot('alert')">
+            <img src="../assets/screenshots/alert-en.png" alt="Fullscreen alert preview" loading="lazy" />
+          </button>
+          <button class="thumb-btn" data-shot="report" onclick="setShot('report')">
+            <img src="../assets/screenshots/report-en.png" alt="Evening report preview" loading="lazy" />
+          </button>
+        </div>
+      </section>
+
       <section class="card-light privacy-strip">
         <div style="max-width:640px;">
           <h2 style="margin:0 0 8px;font-size:20px;font-weight:800;">Local SQLite Only ・ Automatic Title Redaction</h2>
@@ -364,6 +460,21 @@
     </div>
 
     <script>
+      var EN_CAPTIONS = {
+        overview: 'Bento Overview Dashboard combining 24h stacked timeline, 5-axis focus radar, violation tracker, and live window rows.',
+        analytics: 'Deep Analytics Gallery with 7-day stacked bars, app-share treemap, focus trendline, and 7x24 habit heatmap.',
+        alert: 'Multi-monitor fullscreen break overlay featuring a quick-note todo bar so deep thoughts are never lost.',
+        report: 'Shareable Evening Scorecard grading daily screen time, focus quality, and violations with one-click PNG export.'
+      };
+      function setShot(shot) {
+        var mainImg = document.getElementById('showcaseMainImg');
+        if (mainImg) mainImg.src = '../assets/screenshots/' + shot + '-en.png';
+        document.querySelectorAll('[data-shot]').forEach(function (el) {
+          el.classList.toggle('active', el.getAttribute('data-shot') === shot);
+        });
+        var cap = document.getElementById('showcaseCaption');
+        if (cap && EN_CAPTIONS[shot]) cap.textContent = EN_CAPTIONS[shot];
+      }
       function setPreview(mode, btn) {
         document.querySelectorAll('.mode-tabs button').forEach(function (b) { b.classList.remove('active'); });
         if (btn) btn.classList.add('active');

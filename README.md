@@ -8,6 +8,19 @@
 - **隱私權政策**：https://o-o1112.github.io/cloudtime/privacy.html
 - **授權條款**：[MIT License](LICENSE)
 
+## 介面預覽
+
+<table>
+  <tr>
+    <td><img src="website/assets/screenshots/overview-zh.png" alt="CloudTime 儀表板總覽" /></td>
+    <td><img src="website/assets/screenshots/analytics-zh.png" alt="CloudTime 深度統計圖表" /></td>
+  </tr>
+  <tr>
+    <td><img src="website/assets/screenshots/alert-zh.png" alt="CloudTime 多螢幕休息守護" /></td>
+    <td><img src="website/assets/screenshots/report-zh.png" alt="CloudTime 夜間戰績單" /></td>
+  </tr>
+</table>
+
 ## 核心功能
 
 - **4 步驟動畫新用戶引導**：首次啟動流暢設定每日上限、單次專注／休息節奏、預設黑白名單與吉祥物台詞（設定頁支援隨時重播）。

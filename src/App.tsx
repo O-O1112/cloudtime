@@ -53,9 +53,17 @@ function getWindowViewMode(): { view: string; isPrimary: boolean } {
   };
 }
 
+function getInitialTab(): MainTab {
+  const raw = new URLSearchParams(window.location.search).get('tab');
+  if (raw === 'overview' || raw === 'analytics' || raw === 'settings' || raw === 'report') {
+    return raw;
+  }
+  return 'overview';
+}
+
 export const App: React.FC = () => {
   const { view, isPrimary } = getWindowViewMode();
-  const [tab, setTab] = useState<MainTab>('overview');
+  const [tab, setTab] = useState<MainTab>(getInitialTab);
   const [rangeDays, setRangeDays] = useState<7 | 30>(7);
 
   const [live, setLive] = useState<LiveState>({
