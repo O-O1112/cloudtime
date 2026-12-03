@@ -353,6 +353,7 @@ mod tests {
             whitelist_counts_for_break: true,
             blacklist_warning_enabled: true,
             onboarding_completed: true,
+            locale: "zh-TW".to_string(),
             redact_keywords: vec![],
         }
     }

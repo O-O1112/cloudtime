@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { MascotCloud } from '../components/MascotCloud';
+import { useI18n } from '../i18n/translations';
 import type { AppSettings, LiveState } from '../types/models';
 import { categoryColor, formatClockMMSS } from '../utils/formatters';
 
@@ -14,14 +15,15 @@ export const FloatingMascotPage: React.FC<FloatingMascotPageProps> = ({
   settings,
   onOpenDashboard,
 }) => {
+  const { t } = useI18n();
   const [hovered, setHovered] = useState(false);
 
   const remainingSession = Math.max(0, live.session_limit_sec - live.session_elapsed_sec);
   const pillText =
     live.mode === 'resting'
-      ? `休息 ${formatClockMMSS(live.rest_remaining_sec)}`
+      ? t.floatingRest(formatClockMMSS(live.rest_remaining_sec))
       : live.mode === 'paused'
-      ? '已暫停'
+      ? t.floatingPaused
       : formatClockMMSS(remainingSession);
 
   return (

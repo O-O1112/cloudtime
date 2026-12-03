@@ -8,6 +8,7 @@ import {
   TrashIcon,
   UploadIcon,
 } from '../components/icons/GeometricIcons';
+import { useI18n } from '../i18n/translations';
 import type {
   AppCategory,
   AppSettings,
@@ -46,6 +47,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onToggleAutostart,
   onExportData,
 }) => {
+  const { locale, t } = useI18n();
   const [whiteInput, setWhiteInput] = useState('');
   const [whiteType, setWhiteType] = useState<'exe' | 'title'>('exe');
   const [blackInput, setBlackInput] = useState('');
@@ -77,13 +79,33 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         className="lg:col-span-5 rounded-[28px] p-6 text-white dark-bento-shadow space-y-3.5"
         style={{ backgroundColor: '#151D2E' }}
       >
-        <h2 className="text-sm font-extrabold">規則</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-extrabold">{t.rulesHeading}</h2>
+          <div className="inline-flex p-0.5 rounded-full bg-white/10">
+            <button
+              onClick={() => onUpdateSettings({ locale: 'zh-TW' })}
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold cursor-pointer transition ${
+                locale === 'zh-TW' ? 'bg-[#2DD4BF] text-[#0F172A]' : 'text-slate-300'
+              }`}
+            >
+              {t.langLabelZh}
+            </button>
+            <button
+              onClick={() => onUpdateSettings({ locale: 'en' })}
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold cursor-pointer transition ${
+                locale === 'en' ? 'bg-[#2DD4BF] text-[#0F172A]' : 'text-slate-300'
+              }`}
+            >
+              {t.langLabelEn}
+            </button>
+          </div>
+        </div>
 
         <div className="p-3.5 rounded-2xl bg-[#1E293B] space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold flex items-center gap-2">
               <ClockIcon className="w-4 h-4 text-[#2DD4BF]" />
-              每日上限
+              {t.dailyLimit}
             </span>
             <span className="text-xs font-extrabold text-[#2DD4BF] tabular-nums">
               {Math.round((settings.daily_limit_min / 60) * 10) / 10}h
@@ -104,7 +126,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold flex items-center gap-2">
               <EyeIcon className="w-4 h-4 text-[#2DD4BF]" />
-              使用時間
+              {t.sessionDuration}
             </span>
             <span className="text-xs font-extrabold text-[#2DD4BF] tabular-nums">
               {settings.session_min}m
@@ -125,7 +147,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold flex items-center gap-2">
               <ClockIcon className="w-4 h-4 text-[#5EEAD4]" />
-              休息長度
+              {t.restDuration}
             </span>
             <span className="text-xs font-extrabold text-[#5EEAD4] tabular-nums">
               {settings.rest_min}m
@@ -146,7 +168,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold flex items-center gap-2">
               <PauseIcon className="w-4 h-4 text-[#8B8BFF]" />
-              閒置暫停
+              {t.idlePause}
             </span>
             <span className="text-xs font-extrabold text-[#8B8BFF] tabular-nums">
               {Math.round(settings.idle_threshold_sec / 60)}m
@@ -166,7 +188,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         <div className="p-3.5 rounded-2xl bg-[#1E293B] flex items-center justify-between">
           <span className="text-xs font-extrabold flex items-center gap-2">
             <MoonIcon className="w-4 h-4 text-[#8B8BFF]" />
-            戰績時間
+            {t.reportTime}
           </span>
           <input
             type="time"
@@ -183,7 +205,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               settings.floating_enabled ? 'bg-[#2DD4BF] text-[#0F172A]' : 'bg-[#1E293B] text-slate-300'
             }`}
           >
-            懸浮：{settings.floating_enabled ? '開' : '關'}
+            {t.toggleFloating(settings.floating_enabled)}
           </button>
 
           <button
@@ -198,7 +220,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 : 'bg-[#1E293B] text-slate-300'
             }`}
           >
-            黑名單警告：{settings.blacklist_warning_enabled ? '開' : '關'}
+            {t.toggleBlacklistWarn(settings.blacklist_warning_enabled)}
           </button>
 
           <button
@@ -213,7 +235,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 : 'bg-[#1E293B] text-slate-300'
             }`}
           >
-            白計休息：{settings.whitelist_counts_for_break ? '開' : '關'}
+            {t.toggleWhiteBreak(settings.whitelist_counts_for_break)}
           </button>
         </div>
       </div>
@@ -224,7 +246,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div>
             <div className="flex items-center gap-2 mb-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#2DD4BF]" />
-              <span className="text-xs font-extrabold text-[#151D2E]">白名單</span>
+              <span className="text-xs font-extrabold text-[#151D2E]">{t.whitelist}</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {whiteRules.map((r) => (
@@ -249,8 +271,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 onChange={(e) => setWhiteType(e.target.value as 'exe' | 'title')}
                 className="px-3 py-1.5 rounded-full text-xs font-bold bg-[#F3F6FB] border border-slate-200"
               >
-                <option value="exe">exe</option>
-                <option value="title">標題</option>
+                <option value="exe">{t.matchExe}</option>
+                <option value="title">{t.matchTitle}</option>
               </select>
               <input
                 type="text"
@@ -262,7 +284,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     setWhiteInput('');
                   }
                 }}
-                placeholder="+ App / 關鍵字"
+                placeholder={t.addRulePlaceholder}
                 className="flex-1 px-3.5 py-1.5 rounded-full text-xs bg-[#F3F6FB] border border-slate-200 focus:outline-none focus:border-[#2DD4BF]"
               />
               <button
@@ -281,7 +303,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="pt-3 border-t border-slate-100">
             <div className="flex items-center gap-2 mb-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#FB7185]" />
-              <span className="text-xs font-extrabold text-[#151D2E]">黑名單</span>
+              <span className="text-xs font-extrabold text-[#151D2E]">{t.blacklist}</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {blackRules.map((r) => (
@@ -306,8 +328,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 onChange={(e) => setBlackType(e.target.value as 'exe' | 'title')}
                 className="px-3 py-1.5 rounded-full text-xs font-bold bg-[#F3F6FB] border border-slate-200"
               >
-                <option value="title">標題</option>
-                <option value="exe">exe</option>
+                <option value="title">{t.matchTitle}</option>
+                <option value="exe">{t.matchExe}</option>
               </select>
               <input
                 type="text"
@@ -319,7 +341,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     setBlackInput('');
                   }
                 }}
-                placeholder="+ App / 關鍵字"
+                placeholder={t.addRulePlaceholder}
                 className="flex-1 px-3.5 py-1.5 rounded-full text-xs bg-[#F3F6FB] border border-slate-200 focus:outline-none focus:border-[#FB7185]"
               />
               <button
@@ -337,21 +359,21 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
           <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-400">
-              隱私遮罩詞：{settings.redact_keywords.length} 組
+              {t.privacyRedactCount(settings.redact_keywords.length)}
             </span>
             <div className="flex items-center gap-2">
               <button
                 onClick={onReplayOnboarding}
                 className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#EEF2FF] text-[#3730A3] hover:opacity-80 cursor-pointer"
               >
-                重播引導
+                {t.replayOnboarding}
               </button>
               <button
                 onClick={onClearHistory}
                 className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-rose-50 text-[#E11D48] hover:bg-rose-100 cursor-pointer flex items-center gap-1.5"
               >
                 <TrashIcon className="w-3.5 h-3.5" />
-                清除紀錄
+                {t.clearHistory}
               </button>
             </div>
           </div>
@@ -392,7 +414,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
               <label className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-white/20 hover:bg-white/30 text-white cursor-pointer flex items-center gap-1.5">
                 <UploadIcon className="w-3.5 h-3.5" />
-                圖檔
+                {t.uploadImageBtn}
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp,image/gif"
@@ -406,7 +428,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   onClick={onClearMascot}
                   className="px-3 py-1.5 rounded-full text-xs font-extrabold bg-rose-500/80 text-white cursor-pointer"
                 >
-                  還原
+                  {t.restoreDefaultBtn}
                 </button>
               )}
             </div>
@@ -423,7 +445,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 CloudTime v{runtimeInfo?.version ?? '0.1.0'}
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#F3F6FB] text-slate-500">
-                {runtimeInfo?.is_msix ? 'Microsoft Store' : 'Windows Desktop'}
+                {runtimeInfo?.is_msix ? t.msixStoreBadge : t.desktopBadge}
               </span>
             </div>
 
@@ -434,8 +456,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     await onToggleAutostart(!(runtimeInfo?.autostart_enabled ?? false));
                     setStatusNotice(
                       !(runtimeInfo?.autostart_enabled ?? false)
-                        ? '已開啟開機自動啟動'
-                        : '已關閉開機自動啟動',
+                        ? t.autostartOnNotice
+                        : t.autostartOffNotice,
                     );
                   } catch (err) {
                     setStatusNotice(String(err));
@@ -448,29 +470,29 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 }`}
               >
                 {runtimeInfo?.is_msix
-                  ? '商店啟動項設定'
-                  : `開機自啟：${runtimeInfo?.autostart_enabled ? '開' : '關'}`}
+                  ? t.msixStartupBtn
+                  : t.autostartBtn(runtimeInfo?.autostart_enabled ?? false)}
               </button>
 
               <button
                 onClick={async () => {
                   try {
                     const out = await onExportData();
-                    setStatusNotice(`已匯出：${out}`);
+                    setStatusNotice(t.exportedNotice(out));
                   } catch (err) {
                     setStatusNotice(String(err));
                   }
                 }}
                 className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#151D2E] text-white cursor-pointer hover:opacity-90"
               >
-                匯出 JSON
+                {t.exportJsonBtn}
               </button>
 
               <button
                 onClick={() => setShowPrivacyModal(true)}
                 className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#EEF2FF] text-[#3730A3] cursor-pointer hover:opacity-80"
               >
-                隱私與授權
+                {t.privacyLicenseBtn}
               </button>
             </div>
           </div>
@@ -493,19 +515,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             style={{ backgroundColor: '#F3F6FB', color: '#151D2E' }}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold">隱私權政策與 MIT 授權聲明</h3>
+              <h3 className="text-base font-extrabold">{t.privacyModalTitle}</h3>
               <button
                 onClick={() => setShowPrivacyModal(false)}
                 className="px-3 py-1 rounded-full text-xs font-extrabold bg-[#151D2E] text-white cursor-pointer"
               >
-                關閉
+                {t.closeBtn}
               </button>
             </div>
             <div className="rounded-2xl p-4 bg-white text-xs font-bold text-slate-600 space-y-2 leading-relaxed">
-              <p>1. 100% 本機運行：前景程式與標題僅儲存於本機 SQLite，零遙測、零雲端傳輸、零廣告追蹤。</p>
-              <p>2. 敏感詞遮罩：密碼管理員與無痕視窗會於寫入當下自動替換為 [已遮罩]。</p>
-              <p>3. 資料主權：可隨時於設定頁匯出 JSON 備份或一鍵清除全部本機紀錄。</p>
-              <p>4. 授權條款：MIT License (c) 2026 O-O1112 / CloudTime Contributors。</p>
+              {t.privacyLines.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
             </div>
           </div>
         </div>

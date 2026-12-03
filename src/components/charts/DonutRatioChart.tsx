@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '../../i18n/translations';
 import type { AppUsageRow } from '../../types/models';
 import { categoryColor, formatDurationShort } from '../../utils/formatters';
 
@@ -15,6 +16,7 @@ export const DonutRatioChart: React.FC<DonutRatioChartProps> = ({
   blackSec,
   topApps,
 }) => {
+  const { t } = useI18n();
   const total = Math.max(1, whiteSec + graySec + blackSec);
   const circ = 289.026;
   const wLen = (whiteSec / total) * circ;
@@ -86,7 +88,7 @@ export const DonutRatioChart: React.FC<DonutRatioChartProps> = ({
           </div>
         ))}
         {topApps.length === 0 && (
-          <div className="text-xs font-bold text-slate-400">尚無資料</div>
+          <div className="text-xs font-bold text-slate-400">{t.noData}</div>
         )}
       </div>
     </div>

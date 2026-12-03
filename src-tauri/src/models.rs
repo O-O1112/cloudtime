@@ -99,6 +99,7 @@ pub struct AppSettings {
     pub whitelist_counts_for_break: bool,
     pub blacklist_warning_enabled: bool,
     pub onboarding_completed: bool,
+    pub locale: String,
     pub redact_keywords: Vec<String>,
 }
 
@@ -117,6 +118,7 @@ pub struct SettingsPatch {
     pub whitelist_counts_for_break: Option<bool>,
     pub blacklist_warning_enabled: Option<bool>,
     pub onboarding_completed: Option<bool>,
+    pub locale: Option<String>,
     pub redact_keywords: Option<Vec<String>>,
 }
 

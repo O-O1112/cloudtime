@@ -1,4 +1,5 @@
 export type AppCategory = 'white' | 'black' | 'gray';
+export type Locale = 'zh-TW' | 'en';
 
 export type TrackerMode =
   | 'tracking'
@@ -59,6 +60,7 @@ export interface AppSettings {
   whitelist_counts_for_break: boolean;
   blacklist_warning_enabled: boolean;
   onboarding_completed: boolean;
+  locale: Locale;
   redact_keywords: string[];
 }
 

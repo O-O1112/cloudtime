@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { MascotCloud } from '../components/MascotCloud';
 import { ClockIcon, ShieldAlertIcon } from '../components/icons/GeometricIcons';
+import { useI18n } from '../i18n/translations';
 import { tauriApi } from '../services/tauriApi';
 import type { AppSettings, LiveState } from '../types/models';
 import { formatDurationShort } from '../utils/formatters';
@@ -18,6 +19,7 @@ export const BlacklistWarningPage: React.FC<BlacklistWarningPageProps> = ({
   onDismiss,
   onStartRest,
 }) => {
+  const { t } = useI18n();
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -74,7 +76,7 @@ export const BlacklistWarningPage: React.FC<BlacklistWarningPageProps> = ({
           <div className="flex flex-col items-center gap-2">
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold bg-[#FB7185] text-[#151D2E] shadow-lg">
               <ShieldAlertIcon className="w-4 h-4" />
-              黑名單已啟動
+              {t.blacklistActiveBadge}
             </span>
             <MascotCloud
               mood="angry"
@@ -89,7 +91,7 @@ export const BlacklistWarningPage: React.FC<BlacklistWarningPageProps> = ({
               <div className="text-xs font-bold text-slate-400 truncate">{live.active_title}</div>
             </div>
             <div className="px-3 py-1.5 rounded-xl bg-[#FB7185]/20 text-[#FB7185] text-xs font-extrabold tabular-nums shrink-0">
-              今日 {formatDurationShort(live.blacklist_used_sec)}
+              {t.todayDuration(formatDurationShort(live.blacklist_used_sec))}
             </div>
           </div>
 
@@ -100,14 +102,14 @@ export const BlacklistWarningPage: React.FC<BlacklistWarningPageProps> = ({
               style={{ background: 'linear-gradient(135deg, #5EEAD4, #2DD4BF)' }}
             >
               <ClockIcon className="w-4 h-4" />
-              休息 {settings?.rest_min ?? 5}m
+              {t.restBtn(settings?.rest_min ?? 5)}
             </button>
             <button
               onClick={() => onDismiss('button')}
               className="px-5 py-2.5 rounded-full text-sm font-extrabold text-white bg-[#334155] hover:bg-[#1E293B] shadow-md transition-transform active:scale-95 cursor-pointer flex items-center gap-2"
             >
               <span className="w-2.5 h-2.5 rounded-full bg-[#FB7185]" />
-              關閉 +1 (ESC)
+              {t.dismissViolationBtn}
             </button>
           </div>
         </div>

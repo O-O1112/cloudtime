@@ -290,8 +290,21 @@ fn create_single_fullscreen_window(
             view_name,
             if is_primary { "1" } else { "0" }
         );
+        let is_en = {
+            let state = app_c.state::<AppState>();
+            let res = state
+                .db
+                .lock()
+                .ok()
+                .and_then(|db| db.get_settings().ok())
+                .map(|s| s.locale == "en")
+                .unwrap_or(false);
+            res
+        };
         let title = if is_break_alert {
             "CloudTime Reminder"
+        } else if is_en {
+            "CloudTime Blacklist Warning"
         } else {
             "CloudTime 黑名單警告"
         };
@@ -373,6 +386,7 @@ fn load_settings_or_default(db: &crate::db::Database) -> crate::models::AppSetti
         whitelist_counts_for_break: true,
         blacklist_warning_enabled: true,
         onboarding_completed: true,
+        locale: "zh-TW".to_string(),
         redact_keywords: vec![],
     })
 }

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { MascotCloud } from './components/MascotCloud';
 import { OnboardingWizard } from './components/OnboardingWizard';
+import { getTranslations, I18nProvider } from './i18n/translations';
 import { isTauriRuntime, tauriApi } from './services/tauriApi';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { BlacklistWarningPage } from './pages/BlacklistWarningPage';
@@ -244,207 +245,233 @@ export const App: React.FC = () => {
     setLive(await tauriApi.startRest(restMin));
   }, []);
 
-  if (view === 'floating') {
-    return (
-      <FloatingMascotPage
-        live={live}
-        settings={settings}
-        onOpenDashboard={() => tauriApi.openMainTab('overview')}
-      />
-    );
-  }
+  const locale = settings?.locale === 'en' ? 'en' : 'zh-TW';
+  const t = getTranslations(locale);
 
-  if (view === 'tray') {
-    return (
-      <div className="p-2 bg-transparent">
-        <TrayPopoverPage
+  const renderContent = () => {
+    if (view === 'floating') {
+      return (
+        <FloatingMascotPage
           live={live}
           settings={settings}
-          focusPct={stats?.focus_quality_pct ?? 100}
-          onPause15m={() =>
-            tauriApi.pauseTracking(live.mode === 'paused' ? 0 : 15).then(setLive)
-          }
-          onStartRest={() => handleStartRest(settings?.rest_min)}
-          onOpenOverview={() => tauriApi.openMainTab('overview')}
-          onOpenReport={() => tauriApi.openEveningReport()}
+          onOpenDashboard={() => tauriApi.openMainTab('overview')}
         />
-      </div>
-    );
-  }
+      );
+    }
 
-  if (view === 'blacklist-warning') {
-    return (
-      <BlacklistWarningPage
-        live={live}
-        settings={settings}
-        onDismiss={handleDismissBlacklistWarning}
-        onStartRest={() => handleStartRest(settings?.rest_min)}
-      />
-    );
-  }
-
-  if (view === 'alert') {
-    return (
-      <FullscreenAlertPage
-        live={live}
-        settings={settings}
-        todos={todos}
-        isPrimary={isPrimary}
-        onAddTodo={(c) => handleAddTodo(c, 'lock_screen')}
-        onStartRest={handleStartRest}
-        onDismiss={handleDismissAlert}
-      />
-    );
-  }
-
-  if (view === 'report') {
-    return (
-      <div className="min-h-screen p-4" style={{ backgroundColor: '#F3F6FB' }}>
-        <EveningReportPage
-          report={report}
-          settings={settings}
-          onCopyImage={tauriApi.copyReportImage}
-          onSavePng={tauriApi.saveReportPng}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen p-4 md:p-7" style={{ backgroundColor: '#F3F6FB', color: '#151D2E' }}>
-      <div className="max-w-6xl mx-auto">
-        <header className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <div className="flex items-center gap-3">
-            <MascotCloud
-              mood={live.mascot_mood}
-              customImageUrl={settings?.custom_mascot_data_url}
-              className="w-10 h-10 shrink-0"
-              animate={false}
-            />
-            <h1 className="text-xl font-extrabold tracking-tight text-[#151D2E]">CloudTime</h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <nav className="inline-flex flex-wrap items-center gap-1 p-1.5 rounded-full bg-white bento-shadow border border-slate-100">
-              {(
-                [
-                  ['overview', '總覽'],
-                  ['analytics', '統計'],
-                  ['settings', '設定'],
-                  ['report', '戰績'],
-                ] as [MainTab, string][]
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  onClick={() => setTab(id)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
-                    tab === id ? 'bg-[#151D2E] text-white' : 'text-slate-600'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
-
-            <button
-              onClick={() => tauriApi.triggerTestAlert()}
-              className="px-4 py-2 rounded-full text-xs font-extrabold text-white transition-transform active:scale-95 cursor-pointer shadow-md flex items-center gap-1.5"
-              style={{ background: 'linear-gradient(135deg, #FB7185, #F43F5E)' }}
-            >
-              <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-              時間到
-            </button>
-          </div>
-        </header>
-
-        {tab === 'overview' && (
-          <OverviewPage
+    if (view === 'tray') {
+      return (
+        <div className="p-2 bg-transparent">
+          <TrayPopoverPage
             live={live}
-            stats={stats}
             settings={settings}
-            todos={todos}
-            onToggleTodo={handleToggleTodo}
-            onDeleteTodo={handleDeleteTodo}
-            onQuickAddRule={async (pattern, matchType, category) => {
-              await handleAddRule(pattern, matchType, category);
-              setStats(await tauriApi.getOverviewStats());
-            }}
-            onTriggerAlert={() => tauriApi.triggerTestAlert()}
+            focusPct={stats?.focus_quality_pct ?? 100}
+            onPause15m={() =>
+              tauriApi.pauseTracking(live.mode === 'paused' ? 0 : 15).then(setLive)
+            }
+            onStartRest={() => handleStartRest(settings?.rest_min)}
+            onOpenOverview={() => tauriApi.openMainTab('overview')}
+            onOpenReport={() => tauriApi.openEveningReport()}
           />
-        )}
+        </div>
+      );
+    }
 
-        {tab === 'analytics' && (
-          <AnalyticsPage
-            analytics={analytics}
-            rangeDays={rangeDays}
-            onChangeRange={setRangeDays}
-          />
-        )}
+    if (view === 'blacklist-warning') {
+      return (
+        <BlacklistWarningPage
+          live={live}
+          settings={settings}
+          onDismiss={handleDismissBlacklistWarning}
+          onStartRest={() => handleStartRest(settings?.rest_min)}
+        />
+      );
+    }
 
-        {tab === 'settings' && settings && (
-          <SettingsPage
-            settings={settings}
-            rules={rules}
-            runtimeInfo={runtimeInfo}
-            onUpdateSettings={handleUpdateSettings}
-            onAddRule={handleAddRule}
-            onDeleteRule={handleDeleteRule}
-            onUploadMascot={handleUploadMascot}
-            onClearMascot={handleClearMascot}
-            onClearHistory={async () => {
-              await tauriApi.clearHistoryData();
-              await refreshData();
-            }}
-            onReplayOnboarding={async () => {
-              await handleUpdateSettings({ onboarding_completed: false });
-            }}
-            onToggleAutostart={async (enabled) => {
-              setRuntimeInfo(await tauriApi.setAutostartEnabled(enabled));
-            }}
-            onExportData={() => tauriApi.exportUserData()}
-          />
-        )}
+    if (view === 'alert') {
+      return (
+        <FullscreenAlertPage
+          live={live}
+          settings={settings}
+          todos={todos}
+          isPrimary={isPrimary}
+          onAddTodo={(c) => handleAddTodo(c, 'lock_screen')}
+          onStartRest={handleStartRest}
+          onDismiss={handleDismissAlert}
+        />
+      );
+    }
 
-        {tab === 'report' && (
+    if (view === 'report') {
+      return (
+        <div className="min-h-screen p-4" style={{ backgroundColor: '#F3F6FB' }}>
           <EveningReportPage
             report={report}
             settings={settings}
             onCopyImage={tauriApi.copyReportImage}
             onSavePng={tauriApi.saveReportPng}
           />
+        </div>
+      );
+    }
+
+    return (
+      <div className="min-h-screen p-4 md:p-7" style={{ backgroundColor: '#F3F6FB', color: '#151D2E' }}>
+        <div className="max-w-6xl mx-auto">
+          <header className="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div className="flex items-center gap-3">
+              <MascotCloud
+                mood={live.mascot_mood}
+                customImageUrl={settings?.custom_mascot_data_url}
+                className="w-10 h-10 shrink-0"
+                animate={false}
+              />
+              <h1 className="text-xl font-extrabold tracking-tight text-[#151D2E]">CloudTime</h1>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <nav className="inline-flex flex-wrap items-center gap-1 p-1.5 rounded-full bg-white bento-shadow border border-slate-100">
+                {(
+                  [
+                    ['overview', t.navOverview],
+                    ['analytics', t.navAnalytics],
+                    ['settings', t.navSettings],
+                    ['report', t.navReport],
+                  ] as [MainTab, string][]
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    onClick={() => setTab(id)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                      tab === id ? 'bg-[#151D2E] text-white' : 'text-slate-600'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
+
+              <div className="inline-flex p-1 rounded-full bg-white bento-shadow border border-slate-100">
+                <button
+                  onClick={() => handleUpdateSettings({ locale: 'zh-TW' })}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer transition ${
+                    locale === 'zh-TW' ? 'bg-[#151D2E] text-white' : 'text-slate-400'
+                  }`}
+                >
+                  {t.langLabelZh}
+                </button>
+                <button
+                  onClick={() => handleUpdateSettings({ locale: 'en' })}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer transition ${
+                    locale === 'en' ? 'bg-[#151D2E] text-white' : 'text-slate-400'
+                  }`}
+                >
+                  {t.langLabelEn}
+                </button>
+              </div>
+
+              <button
+                onClick={() => tauriApi.triggerTestAlert()}
+                className="px-4 py-2 rounded-full text-xs font-extrabold text-white transition-transform active:scale-95 cursor-pointer shadow-md flex items-center gap-1.5"
+                style={{ background: 'linear-gradient(135deg, #FB7185, #F43F5E)' }}
+              >
+                <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                {t.btnTriggerAlert}
+              </button>
+            </div>
+          </header>
+
+          {tab === 'overview' && (
+            <OverviewPage
+              live={live}
+              stats={stats}
+              settings={settings}
+              todos={todos}
+              onToggleTodo={handleToggleTodo}
+              onDeleteTodo={handleDeleteTodo}
+              onQuickAddRule={async (pattern, matchType, category) => {
+                await handleAddRule(pattern, matchType, category);
+                setStats(await tauriApi.getOverviewStats());
+              }}
+              onTriggerAlert={() => tauriApi.triggerTestAlert()}
+            />
+          )}
+
+          {tab === 'analytics' && (
+            <AnalyticsPage
+              analytics={analytics}
+              rangeDays={rangeDays}
+              onChangeRange={setRangeDays}
+            />
+          )}
+
+          {tab === 'settings' && settings && (
+            <SettingsPage
+              settings={settings}
+              rules={rules}
+              runtimeInfo={runtimeInfo}
+              onUpdateSettings={handleUpdateSettings}
+              onAddRule={handleAddRule}
+              onDeleteRule={handleDeleteRule}
+              onUploadMascot={handleUploadMascot}
+              onClearMascot={handleClearMascot}
+              onClearHistory={async () => {
+                await tauriApi.clearHistoryData();
+                await refreshData();
+              }}
+              onReplayOnboarding={async () => {
+                await handleUpdateSettings({ onboarding_completed: false });
+              }}
+              onToggleAutostart={async (enabled) => {
+                setRuntimeInfo(await tauriApi.setAutostartEnabled(enabled));
+              }}
+              onExportData={() => tauriApi.exportUserData()}
+            />
+          )}
+
+          {tab === 'report' && (
+            <EveningReportPage
+              report={report}
+              settings={settings}
+              onCopyImage={tauriApi.copyReportImage}
+              onSavePng={tauriApi.saveReportPng}
+            />
+          )}
+        </div>
+
+        {/* First-Run Onboarding Wizard */}
+        {settings && !settings.onboarding_completed && (
+          <OnboardingWizard
+            settings={settings}
+            rules={rules}
+            onUpdateSettings={handleUpdateSettings}
+            onAddRule={handleAddRule}
+            onDeleteRule={handleDeleteRule}
+            onUploadMascot={handleUploadMascot}
+            onFinish={async () => {
+              await handleUpdateSettings({ onboarding_completed: true });
+              await refreshData();
+            }}
+          />
+        )}
+
+        {/* Browser preview fallback when testing triggerTestAlert or rest outside Tauri */}
+        {!isTauriRuntime() && (live.mode === 'alerting' || live.mode === 'resting') && (
+          <FullscreenAlertPage
+            live={live}
+            settings={settings}
+            todos={todos}
+            isPrimary
+            onAddTodo={(c) => handleAddTodo(c, 'lock_screen')}
+            onStartRest={handleStartRest}
+            onDismiss={handleDismissAlert}
+          />
         )}
       </div>
+    );
+  };
 
-      {/* First-Run Onboarding Wizard */}
-      {settings && !settings.onboarding_completed && (
-        <OnboardingWizard
-          settings={settings}
-          rules={rules}
-          onUpdateSettings={handleUpdateSettings}
-          onAddRule={handleAddRule}
-          onDeleteRule={handleDeleteRule}
-          onUploadMascot={handleUploadMascot}
-          onFinish={async () => {
-            await handleUpdateSettings({ onboarding_completed: true });
-            await refreshData();
-          }}
-        />
-      )}
-
-      {/* Browser preview fallback when testing triggerTestAlert or rest outside Tauri */}
-      {!isTauriRuntime() && (live.mode === 'alerting' || live.mode === 'resting') && (
-        <FullscreenAlertPage
-          live={live}
-          settings={settings}
-          todos={todos}
-          isPrimary
-          onAddTodo={(c) => handleAddTodo(c, 'lock_screen')}
-          onStartRest={handleStartRest}
-          onDismiss={handleDismissAlert}
-        />
-      )}
-    </div>
-  );
+  return <I18nProvider locale={locale}>{renderContent()}</I18nProvider>;
 };
 
 export default App;

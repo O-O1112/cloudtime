@@ -1,6 +1,7 @@
 import React from 'react';
 import { MascotCloud } from '../components/MascotCloud';
 import { ClockIcon, PauseIcon } from '../components/icons/GeometricIcons';
+import { useI18n } from '../i18n/translations';
 import type { AppSettings, LiveState } from '../types/models';
 import { categoryColor, formatDurationShort } from '../utils/formatters';
 
@@ -23,6 +24,7 @@ export const TrayPopoverPage: React.FC<TrayPopoverPageProps> = ({
   onOpenOverview,
   onOpenReport,
 }) => {
+  const { t } = useI18n();
   const remainingSec = Math.max(0, live.daily_limit_sec - live.daily_used_sec);
   const ratio = Math.min(1, remainingSec / Math.max(1, live.daily_limit_sec));
   const circ = 238.76;
@@ -90,13 +92,13 @@ export const TrayPopoverPage: React.FC<TrayPopoverPageProps> = ({
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl p-3 text-center" style={{ backgroundColor: '#D1FAE5' }}>
             <div className="text-xl font-extrabold text-[#065F46] tabular-nums">{focusPct}%</div>
-            <div className="text-xs font-bold text-[#047857]">專注</div>
+            <div className="text-xs font-bold text-[#047857]">{t.trayFocus}</div>
           </div>
           <div className="rounded-2xl p-3 text-center" style={{ backgroundColor: '#E2E8F0' }}>
             <div className="text-xl font-extrabold text-[#151D2E] tabular-nums">
               {live.today_violations}
             </div>
-            <div className="text-xs font-bold text-slate-600">違規</div>
+            <div className="text-xs font-bold text-slate-600">{t.trayViolation}</div>
           </div>
         </div>
 
@@ -106,14 +108,14 @@ export const TrayPopoverPage: React.FC<TrayPopoverPageProps> = ({
             className="py-2 rounded-full text-xs font-extrabold bg-[#F3F6FB] text-[#151D2E] hover:bg-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5"
           >
             <PauseIcon className="w-3.5 h-3.5" />
-            {live.mode === 'paused' ? '恢復' : '15m'}
+            {live.mode === 'paused' ? t.trayResume : '15m'}
           </button>
           <button
             onClick={onStartRest}
             className="py-2 rounded-full text-xs font-extrabold bg-[#F3F6FB] text-[#151D2E] hover:bg-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5"
           >
             <ClockIcon className="w-3.5 h-3.5" />
-            休息
+            {t.trayRest}
           </button>
         </div>
       </div>
@@ -126,13 +128,13 @@ export const TrayPopoverPage: React.FC<TrayPopoverPageProps> = ({
           onClick={onOpenOverview}
           className="py-2 rounded-full text-xs font-extrabold bg-white text-[#151D2E] cursor-pointer shadow-sm"
         >
-          總覽
+          {t.navOverview}
         </button>
         <button
           onClick={onOpenReport}
           className="py-2 rounded-full text-xs font-extrabold bg-white/25 text-white cursor-pointer"
         >
-          戰績
+          {t.navReport}
         </button>
       </div>
     </div>

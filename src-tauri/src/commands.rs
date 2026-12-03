@@ -79,6 +79,9 @@ pub async fn update_settings(
     if patch.floating_enabled.is_some() {
         ensure_floating_mascot(&app);
     }
+    if patch.locale.is_some() {
+        crate::tray::refresh_tray_locale(&app, &updated.locale);
+    }
     let _ = app.emit("settings://updated", updated.clone());
     let live = {
         let engine = state.engine.lock().unwrap();

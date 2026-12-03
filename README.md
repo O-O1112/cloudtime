@@ -1,3 +1,5 @@
+[繁體中文](README.md) | [English](README.en.md)
+
 # CloudTime 雲時 — Windows 螢幕時間與專注小助手
 
 > 100% 本地優先（Local-First）、零遙測的 Windows 11/10 桌面自律助手。結合圓潤幾何 Bento 視覺設計、桌面透明懸浮吉祥物、多螢幕全螢幕休息／黑名單守護、鎖定期間「未完成代辦小記」、深度統計圖表與夜間戰績單。

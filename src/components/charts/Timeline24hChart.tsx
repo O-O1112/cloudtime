@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '../../i18n/translations';
 import type { HourlyBucket } from '../../types/models';
 import { formatDurationShort } from '../../utils/formatters';
 
@@ -7,6 +8,7 @@ interface Timeline24hChartProps {
 }
 
 export const Timeline24hChart: React.FC<Timeline24hChartProps> = ({ hourly }) => {
+  const { t } = useI18n();
   const maxTotal = Math.max(
     60,
     ...hourly.map((h) => h.white_sec + h.gray_sec + h.black_sec),
@@ -18,13 +20,13 @@ export const Timeline24hChart: React.FC<Timeline24hChartProps> = ({ hourly }) =>
         <span className="text-sm font-extrabold text-[#151D2E]">24H</span>
         <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
           <span className="flex items-center gap-1">
-            <i className="w-2.5 h-2.5 rounded-full bg-[#2DD4BF] inline-block" />白
+            <i className="w-2.5 h-2.5 rounded-full bg-[#2DD4BF] inline-block" />{t.legendWhite}
           </span>
           <span className="flex items-center gap-1">
-            <i className="w-2.5 h-2.5 rounded-full bg-[#637BFF] inline-block" />灰
+            <i className="w-2.5 h-2.5 rounded-full bg-[#637BFF] inline-block" />{t.legendGray}
           </span>
           <span className="flex items-center gap-1">
-            <i className="w-2.5 h-2.5 rounded-full bg-[#FB7185] inline-block" />黑
+            <i className="w-2.5 h-2.5 rounded-full bg-[#FB7185] inline-block" />{t.legendBlack}
           </span>
         </div>
       </div>

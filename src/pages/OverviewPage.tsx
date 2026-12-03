@@ -5,6 +5,7 @@ import { DonutRatioChart } from '../components/charts/DonutRatioChart';
 import { FocusRadarChart } from '../components/charts/FocusRadarChart';
 import { Timeline24hChart } from '../components/charts/Timeline24hChart';
 import { ViolationSpikeChart } from '../components/charts/ViolationSpikeChart';
+import { useI18n } from '../i18n/translations';
 import type { AppCategory, AppSettings, LiveState, OverviewStats, TodoItem } from '../types/models';
 import { categoryColor, formatDurationShort } from '../utils/formatters';
 
@@ -34,6 +35,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
   onQuickAddRule,
   onTriggerAlert,
 }) => {
+  const { t } = useI18n();
   const [listMode, setListMode] = useState<'windows' | 'apps'>('windows');
   const sessionElapsedMin = Math.floor(live.session_elapsed_sec / 60);
   const sessionLimitMin = Math.max(1, Math.floor(live.session_limit_sec / 60));
@@ -48,10 +50,10 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
 
   const speechText =
     live.mode === 'resting'
-      ? '「休息中…」'
+      ? t.speechResting
       : live.today_violations >= 3
-      ? `「違規 ${live.today_violations} 次」`
-      : '「穩！」';
+      ? t.speechViolations(live.today_violations)
+      : t.speechSteady;
 
   return (
     <div className="pop-in grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -171,12 +173,12 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
         style={{ background: 'linear-gradient(145deg, #7C8BFF 0%, #3B5BFF 100%)' }}
       >
         <div>
-          <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white/20">專注雷達</span>
+          <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white/20">{t.focusRadar}</span>
           <div className="text-3xl font-extrabold mt-2 tabular-nums">
             {stats?.focus_quality_pct ?? 100}%
           </div>
           <div className="text-xs font-bold text-white/80 mt-1 tabular-nums">
-            {stats?.switches_per_hour ?? 0} 次/hr
+            {t.switchesPerHr(stats?.switches_per_hour ?? 0)}
           </div>
         </div>
         <FocusRadarChart
@@ -190,7 +192,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
         style={{ backgroundColor: '#151D2E' }}
       >
         <div className="w-full flex items-center justify-between">
-          <span className="text-xs font-extrabold text-[#FB7185]">違規</span>
+          <span className="text-xs font-extrabold text-[#FB7185]">{t.violation}</span>
           <div className="flex items-center gap-1">
             {Array.from({ length: Math.max(5, live.today_violations) }).map((_, i) => (
               <span
@@ -207,7 +209,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
 
         <button
           onClick={onTriggerAlert}
-          title="測試全螢幕提醒"
+          title={t.testOverlayTitle}
           className="my-1 px-6 py-2.5 rounded-full flex items-center gap-2 shadow-lg cursor-pointer transition-transform hover:scale-105"
           style={{ backgroundColor: '#FB7185', color: '#151D2E' }}
         >
@@ -223,7 +225,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#2DD4BF]" />
-            <span className="text-sm font-extrabold text-[#151D2E]">今日視窗與程式時間</span>
+            <span className="text-sm font-extrabold text-[#151D2E]">{t.todayWindowsAndApps}</span>
             <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#F3F6FB] text-slate-500 tabular-nums">
               {listMode === 'windows' ? stats?.top_windows.length ?? 0 : stats?.all_apps.length ?? 0}
             </span>
@@ -236,7 +238,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                 listMode === 'windows' ? 'bg-[#151D2E] text-white' : 'text-slate-500'
               }`}
             >
-              視窗明細
+              {t.tabWindows}
             </button>
             <button
               onClick={() => setListMode('apps')}
@@ -244,7 +246,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                 listMode === 'apps' ? 'bg-[#151D2E] text-white' : 'text-slate-500'
               }`}
             >
-              程式彙總
+              {t.tabApps}
             </button>
           </div>
         </div>
@@ -252,7 +254,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
         <div className="max-h-60 overflow-y-auto pr-1 space-y-2">
           {listMode === 'windows' ? (
             (stats?.top_windows ?? []).length === 0 ? (
-              <div className="text-xs font-bold text-slate-400 py-4 text-center">尚無視窗紀錄</div>
+              <div className="text-xs font-bold text-slate-400 py-4 text-center">{t.noWindowRecords}</div>
             ) : (
               (stats?.top_windows ?? []).map((w, idx) => (
                 <div
@@ -290,10 +292,10 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                           'white',
                         )
                       }
-                      title="加入白名單"
+                      title={t.addWhiteTitle}
                       className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#D1FAE5] text-[#065F46] hover:opacity-80 cursor-pointer"
                     >
-                      +白
+                      {t.btnPlusWhite}
                     </button>
                     <button
                       onClick={() =>
@@ -303,17 +305,17 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                           'black',
                         )
                       }
-                      title="加入黑名單"
+                      title={t.addBlackTitle}
                       className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FFE4E6] text-[#9F1239] hover:opacity-80 cursor-pointer"
                     >
-                      +黑
+                      {t.btnPlusBlack}
                     </button>
                   </div>
                 </div>
               ))
             )
           ) : (stats?.all_apps ?? []).length === 0 ? (
-            <div className="text-xs font-bold text-slate-400 py-4 text-center">尚無程式紀錄</div>
+            <div className="text-xs font-bold text-slate-400 py-4 text-center">{t.noAppRecords}</div>
           ) : (
             (stats?.all_apps ?? []).map((app) => (
               <div
@@ -347,13 +349,13 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                     onClick={() => onQuickAddRule(app.app_name, 'exe', 'white')}
                     className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#D1FAE5] text-[#065F46] hover:opacity-80 cursor-pointer"
                   >
-                    +白
+                    {t.btnPlusWhite}
                   </button>
                   <button
                     onClick={() => onQuickAddRule(app.app_name, 'exe', 'black')}
                     className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FFE4E6] text-[#9F1239] hover:opacity-80 cursor-pointer"
                   >
-                    +黑
+                    {t.btnPlusBlack}
                   </button>
                 </div>
               </div>
@@ -366,30 +368,30 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
       <div className="lg:col-span-12 rounded-[24px] px-5 py-3.5 bg-white bento-shadow border border-slate-100 flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2 shrink-0">
           <span className="w-2.5 h-2.5 rounded-full bg-[#4C6BFF]" />
-          <span className="text-xs font-extrabold text-[#151D2E]">未完成小記</span>
+          <span className="text-xs font-extrabold text-[#151D2E]">{t.unfinishedTodos}</span>
         </div>
         <div className="flex-1 flex flex-wrap items-center gap-2">
           {todos.length === 0 ? (
-            <span className="text-xs font-bold text-slate-400">無</span>
+            <span className="text-xs font-bold text-slate-400">{t.noneLabel}</span>
           ) : (
-            todos.map((t) => (
+            todos.map((td) => (
               <span
-                key={t.id}
+                key={td.id}
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold transition ${
-                  t.completed_at
+                  td.completed_at
                     ? 'bg-slate-100 text-slate-400 line-through'
                     : 'bg-[#EEF2FF] text-[#3730A3]'
                 }`}
               >
                 <button
-                  onClick={() => onToggleTodo(t.id)}
+                  onClick={() => onToggleTodo(td.id)}
                   className="cursor-pointer hover:opacity-75"
                 >
-                  {t.content}
+                  {td.content}
                 </button>
                 <button
-                  onClick={() => onDeleteTodo(t.id)}
-                  aria-label="刪除"
+                  onClick={() => onDeleteTodo(td.id)}
+                  aria-label={t.deleteLabel}
                   className="hover:text-[#FB7185] cursor-pointer ml-0.5"
                 >
                   <TrashIcon className="w-3 h-3" />

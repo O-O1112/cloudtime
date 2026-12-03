@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MascotCloud } from '../components/MascotCloud';
 import { ClockIcon } from '../components/icons/GeometricIcons';
+import { useI18n } from '../i18n/translations';
 import { tauriApi } from '../services/tauriApi';
 import type { AppSettings, LiveState, TodoItem } from '../types/models';
 import { formatClockMMSS } from '../utils/formatters';
@@ -24,6 +25,7 @@ export const FullscreenAlertPage: React.FC<FullscreenAlertPageProps> = ({
   onStartRest,
   onDismiss,
 }) => {
+  const { t } = useI18n();
   const [todoText, setTodoText] = useState('');
   const [selectedRest, setSelectedRest] = useState<number>(settings?.rest_min ?? 5);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -98,7 +100,7 @@ export const FullscreenAlertPage: React.FC<FullscreenAlertPageProps> = ({
         <div className="absolute inset-0 flex flex-col items-center justify-between p-6 md:p-7">
           <div className="flex flex-col items-center gap-1.5">
             <div className="rounded-full px-5 py-1.5 bg-white text-[#151D2E] shadow-lg text-sm font-extrabold max-w-xs truncate">
-              {isResting ? '休息中，讓眼睛放鬆一下～' : live.custom_dialogue}
+              {isResting ? t.restingDialogue : live.custom_dialogue}
             </div>
             <MascotCloud
               mood={isResting ? 'happy' : 'alert'}
@@ -118,7 +120,7 @@ export const FullscreenAlertPage: React.FC<FullscreenAlertPageProps> = ({
                 color: isResting ? '#0F172A' : '#FFFFFF',
               }}
             >
-              {isResting ? '休息中' : '時間到'}
+              {isResting ? t.restingBadge : t.timeUpBadge}
             </div>
           </div>
 
@@ -137,26 +139,26 @@ export const FullscreenAlertPage: React.FC<FullscreenAlertPageProps> = ({
                   }
                 }}
                 maxLength={160}
-                placeholder="未完成小記（Enter 暫存）"
+                placeholder={t.todoPlaceholder}
                 className="flex-1 px-3 py-1 text-xs font-bold text-[#151D2E] bg-transparent focus:outline-none"
               />
               <button
                 onClick={submitTodo}
                 className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#4C6BFF] text-white cursor-pointer shrink-0"
               >
-                + 記下
+                {t.addTodoBtn}
               </button>
             </div>
             <div className="flex flex-wrap justify-center gap-1.5 max-h-12 overflow-hidden">
               {todos
-                .filter((t) => !t.completed_at)
+                .filter((td) => !td.completed_at)
                 .slice(0, 3)
-                .map((t) => (
+                .map((td) => (
                   <span
-                    key={t.id}
+                    key={td.id}
                     className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-white/95 text-[#151D2E] shadow max-w-[140px] truncate"
                   >
-                    {t.content}
+                    {td.content}
                   </span>
                 ))}
             </div>
@@ -169,7 +171,7 @@ export const FullscreenAlertPage: React.FC<FullscreenAlertPageProps> = ({
                 className="px-6 py-2.5 rounded-full text-sm font-extrabold text-white bg-[#334155] hover:bg-[#1E293B] shadow-md transition-transform active:scale-95 cursor-pointer flex items-center gap-2"
               >
                 <span className="w-2.5 h-2.5 rounded-full bg-[#FB7185]" />
-                退出休息 +1 (ESC)
+                {t.exitRestBtn}
               </button>
             </div>
           ) : (
@@ -197,14 +199,14 @@ export const FullscreenAlertPage: React.FC<FullscreenAlertPageProps> = ({
                   style={{ background: 'linear-gradient(135deg, #5EEAD4, #2DD4BF)' }}
                 >
                   <ClockIcon className="w-4 h-4" />
-                  休息 {selectedRest}m
+                  {t.restBtn(selectedRest)}
                 </button>
                 <button
                   onClick={() => onDismiss('button')}
                   className="px-5 py-2.5 rounded-full text-sm font-extrabold text-white bg-[#334155] hover:bg-[#1E293B] shadow-md transition-transform active:scale-95 cursor-pointer flex items-center gap-2"
                 >
                   <span className="w-2.5 h-2.5 rounded-full bg-[#FB7185]" />
-                  關閉 +1 (ESC)
+                  {t.dismissViolationBtn}
                 </button>
               </div>
             </div>

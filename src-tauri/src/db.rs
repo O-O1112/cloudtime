@@ -123,6 +123,7 @@ impl Database {
             ("whitelist_counts_for_break", "true"),
             ("blacklist_warning_enabled", "true"),
             ("onboarding_completed", "false"),
+            ("locale", "zh-TW"),
             (
                 "redact_keywords",
                 &serde_json::to_string(&DEFAULT_REDACT_KEYWORDS).unwrap_or_default(),
@@ -244,6 +245,10 @@ impl Database {
             whitelist_counts_for_break: parse_bool("whitelist_counts_for_break", true),
             blacklist_warning_enabled: parse_bool("blacklist_warning_enabled", true),
             onboarding_completed: parse_bool("onboarding_completed", false),
+            locale: match map.get("locale").map(|s| s.as_str()) {
+                Some("en") => "en".to_string(),
+                _ => "zh-TW".to_string(),
+            },
             redact_keywords,
         })
     }
@@ -299,6 +304,23 @@ impl Database {
         }
         if let Some(v) = patch.onboarding_completed {
             self.set_setting("onboarding_completed", if v { "true" } else { "false" })?;
+        }
+        if let Some(ref loc) = patch.locale {
+            let clean = match loc.as_str() {
+                "en" => "en",
+                "zh-TW" => "zh-TW",
+                _ => return Err("不支援的語系設定 / Unsupported locale".to_string()),
+            };
+            self.set_setting("locale", clean)?;
+            if patch.custom_dialogue.is_none() {
+                if let Ok(Some(cur_dlg)) = self.get_setting("custom_dialogue") {
+                    if clean == "en" && cur_dlg == "時間到囉！起來喝水吧～" {
+                        self.set_setting("custom_dialogue", "Time for a break! Stretch and hydrate.")?;
+                    } else if clean == "zh-TW" && cur_dlg == "Time for a break! Stretch and hydrate." {
+                        self.set_setting("custom_dialogue", "時間到囉！起來喝水吧～")?;
+                    }
+                }
+            }
         }
         if let Some(ref kws) = patch.redact_keywords {
             let sanitized: Vec<String> = kws
@@ -1435,6 +1457,20 @@ mod tests {
             .unwrap();
         assert_eq!(updated.session_min, 180);
         assert_eq!(updated.rest_min, 1);
+
+        let updated_loc = db
+            .update_settings(&SettingsPatch {
+                locale: Some("en".to_string()),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(updated_loc.locale, "en");
+        assert!(db
+            .update_settings(&SettingsPatch {
+                locale: Some("fr".to_string()),
+                ..Default::default()
+            })
+            .is_err());
 
         let err = db.update_settings(&SettingsPatch {
             report_time: Some("99:99".to_string()),

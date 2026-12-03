@@ -3,6 +3,7 @@ import { toPng } from 'html-to-image';
 import { MascotCloud } from '../components/MascotCloud';
 import { FocusRadarChart } from '../components/charts/FocusRadarChart';
 import { DownloadIcon, ShareIcon } from '../components/icons/GeometricIcons';
+import { useI18n } from '../i18n/translations';
 import type { AppSettings, EveningReport } from '../types/models';
 import { categoryColor, formatDurationShort } from '../utils/formatters';
 
@@ -19,13 +20,14 @@ export const EveningReportPage: React.FC<EveningReportPageProps> = ({
   onCopyImage,
   onSavePng,
 }) => {
+  const { t } = useI18n();
   const cardRef = useRef<HTMLDivElement>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const safeReport: EveningReport = report ?? {
     date_key: '2026-12-01',
     rank: 'S',
-    badge_title: '自律大師',
+    badge_title: t.badgeTitles.S,
     total_sec: 0,
     focus_pct: 100,
     violations: 0,
@@ -33,6 +35,7 @@ export const EveningReportPage: React.FC<EveningReportPageProps> = ({
     peak_24h: new Array(12).fill(10),
     radar: { focus: 100, stability: 90, goal: 50, routine: 95, restraint: 100 },
   };
+  const badgeTitle = t.badgeTitles[safeReport.rank] ?? safeReport.badge_title;
 
   const rankBg =
     safeReport.rank === 'S' || safeReport.rank === 'A+'
@@ -45,7 +48,7 @@ export const EveningReportPage: React.FC<EveningReportPageProps> = ({
   const focusOffset = focusCirc * (1 - safeReport.focus_pct / 100);
 
   const capturePng = async (): Promise<string> => {
-    if (!cardRef.current) throw new Error('戰績卡未就緒');
+    if (!cardRef.current) throw new Error(t.reportNotReady);
     return toPng(cardRef.current, { pixelRatio: 2, backgroundColor: '#F3F6FB' });
   };
 
@@ -53,7 +56,7 @@ export const EveningReportPage: React.FC<EveningReportPageProps> = ({
     try {
       const png = await capturePng();
       await onCopyImage(png);
-      setStatusMsg('已複製戰績圖片');
+      setStatusMsg(t.copiedReportImg);
     } catch (err) {
       setStatusMsg(String(err));
     }
@@ -64,7 +67,7 @@ export const EveningReportPage: React.FC<EveningReportPageProps> = ({
     try {
       const png = await capturePng();
       const path = await onSavePng(png);
-      setStatusMsg(`已儲存：${path}`);
+      setStatusMsg(t.savedNotice(path));
     } catch (err) {
       setStatusMsg(String(err));
     }
@@ -82,7 +85,7 @@ export const EveningReportPage: React.FC<EveningReportPageProps> = ({
             <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-[#F3F6FB] text-[#151D2E] tabular-nums">
               {safeReport.date_key} · {settings?.report_time ?? '22:00'}
             </span>
-            <span className="text-xs font-extrabold text-[#2DD4BF]">{safeReport.badge_title}</span>
+            <span className="text-xs font-extrabold text-[#2DD4BF]">{badgeTitle}</span>
           </div>
 
           <div className="flex items-center justify-between gap-2">
@@ -103,7 +106,7 @@ export const EveningReportPage: React.FC<EveningReportPageProps> = ({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-[20px] p-4 bg-[#F3F6FB]">
-            <div className="text-xs font-bold text-slate-400">螢幕</div>
+            <div className="text-xs font-bold text-slate-400">{t.screenLabel}</div>
             <div className="text-2xl font-extrabold text-[#151D2E] mt-1 tabular-nums">
               {formatDurationShort(safeReport.total_sec)}
             </div>
@@ -111,7 +114,7 @@ export const EveningReportPage: React.FC<EveningReportPageProps> = ({
 
           <div className="rounded-[20px] p-4 bg-[#F3F6FB] flex items-center justify-between">
             <div>
-              <div className="text-xs font-bold text-slate-400">專注</div>
+              <div className="text-xs font-bold text-slate-400">{t.focusLabel}</div>
               <div className="text-2xl font-extrabold text-[#151D2E] mt-1 tabular-nums">
                 {safeReport.focus_pct}%
               </div>
@@ -135,9 +138,9 @@ export const EveningReportPage: React.FC<EveningReportPageProps> = ({
 
         <div className="rounded-[20px] p-4 bg-[#FFF1F2] border-2 border-[#FB7185] flex items-center justify-between">
           <div>
-            <div className="text-xs font-extrabold text-[#E11D48]">違規</div>
+            <div className="text-xs font-extrabold text-[#E11D48]">{t.violation}</div>
             <div className="text-2xl font-extrabold text-[#151D2E] mt-0.5 tabular-nums">
-              {safeReport.violations} 次
+              {t.timesCount(safeReport.violations)}
             </div>
           </div>
           <div className="flex items-end gap-1.5 h-8">
@@ -174,7 +177,7 @@ export const EveningReportPage: React.FC<EveningReportPageProps> = ({
               </div>
             ))}
             {safeReport.top_apps.length === 0 && (
-              <div className="text-xs text-slate-400">尚無使用紀錄</div>
+              <div className="text-xs text-slate-400">{t.noUsageYet}</div>
             )}
           </div>
 
@@ -199,14 +202,14 @@ export const EveningReportPage: React.FC<EveningReportPageProps> = ({
           className="px-5 py-2.5 rounded-full bg-white bento-shadow border border-slate-200 text-xs font-extrabold text-[#151D2E] hover:bg-slate-50 cursor-pointer flex items-center gap-2"
         >
           <ShareIcon className="w-4 h-4 text-[#4C6BFF]" />
-          複製戰績圖
+          {t.copyReportBtn}
         </button>
         <button
           onClick={handleSave}
           className="px-5 py-2.5 rounded-full bg-[#151D2E] text-white text-xs font-extrabold hover:opacity-90 cursor-pointer flex items-center gap-2"
         >
           <DownloadIcon className="w-4 h-4 text-[#2DD4BF]" />
-          儲存 PNG
+          {t.savePngBtn}
         </button>
       </div>
 

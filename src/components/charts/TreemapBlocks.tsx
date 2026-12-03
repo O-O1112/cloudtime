@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '../../i18n/translations';
 import type { AppUsageRow } from '../../types/models';
 import { categoryColor } from '../../utils/formatters';
 
@@ -7,6 +8,7 @@ interface TreemapBlocksProps {
 }
 
 export const TreemapBlocks: React.FC<TreemapBlocksProps> = ({ items }) => {
+  const { t } = useI18n();
   const slots = [
     'col-span-7 row-span-4',
     'col-span-5 row-span-3',
@@ -17,10 +19,10 @@ export const TreemapBlocks: React.FC<TreemapBlocksProps> = ({ items }) => {
 
   return (
     <div className="flex flex-col justify-between h-full">
-      <h3 className="text-sm font-extrabold text-[#151D2E] mb-3">比例方塊</h3>
+      <h3 className="text-sm font-extrabold text-[#151D2E] mb-3">{t.treemapTitle}</h3>
       {items.length === 0 ? (
         <div className="h-40 rounded-2xl bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-400">
-          尚無資料
+          {t.noData}
         </div>
       ) : (
         <div className="grid grid-cols-12 grid-rows-6 gap-2 h-40">

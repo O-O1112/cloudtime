@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CloudTime 雲時 — 專注節奏與全螢幕守護的 Windows 螢幕時間小助手</title>
+    <title>CloudTime — Windows Screen Time &amp; Focus Assistant</title>
     <meta
       name="description"
-      content="100% 本地優先、零遙測的 Windows 11/10 螢幕時間助手：可變專注休息節奏、黑白名單警告、多螢幕鎖定小記與夜間戰績單。"
+      content="100% local-first, zero-telemetry Windows 11/10 screen time assistant with variable break rhythms, blacklist guard, multi-monitor lockscreen notes, and evening reports."
     />
     <style>
       :root {
@@ -26,13 +26,10 @@
         color: var(--navy);
         line-height: 1.6;
       }
-      .wrap {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: 24px 20px 64px;
-      }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
       header {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 16px;
@@ -49,8 +46,9 @@
       }
       .nav-links {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         background: #fff;
         padding: 6px;
         border-radius: 999px;
@@ -61,12 +59,29 @@
         color: #475569;
         font-weight: 700;
         font-size: 13px;
-        padding: 8px 16px;
+        padding: 8px 14px;
         border-radius: 999px;
         transition: 0.2s ease;
       }
       .nav-links a:hover { color: var(--navy); background: var(--bg); }
       .nav-links a.cta { background: var(--navy); color: #fff; }
+      .lang-pill {
+        display: inline-flex;
+        background: var(--bg);
+        padding: 3px;
+        border-radius: 999px;
+      }
+      .lang-pill button {
+        border: 0;
+        background: transparent;
+        color: #64748b;
+        font-weight: 800;
+        font-size: 11px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .lang-pill button.active { background: var(--navy); color: #fff; }
       .hero {
         display: grid;
         grid-template-columns: 1.25fr 1fr;
@@ -226,33 +241,37 @@
             <rect x="76" y="76" width="16" height="44" rx="8" fill="#FFF" />
             <rect x="108" y="76" width="16" height="44" rx="8" fill="#FFF" />
           </svg>
-          CloudTime 雲時
+          <span data-i18n="brandName">CloudTime 雲時</span>
         </a>
         <nav class="nav-links">
-          <a href="#features">核心功能</a>
-          <a href="./privacy.html">隱私政策</a>
+          <a href="#features" data-i18n="navFeatures">核心功能</a>
+          <a href="./privacy.html" data-i18n="navPrivacy">隱私政策</a>
           <a href="https://github.com/O-O1112/cloudtime">GitHub</a>
-          <a class="cta" href="https://github.com/O-O1112/cloudtime/releases/latest">免費下載</a>
+          <div class="lang-pill" role="group" aria-label="Language">
+            <button id="btnLangZh" class="active" onclick="setSiteLocale('zh-TW')">繁中</button>
+            <button id="btnLangEn" onclick="setSiteLocale('en')">EN</button>
+          </div>
+          <a class="cta" href="https://github.com/O-O1112/cloudtime/releases/latest" data-i18n="navDownload">免費下載</a>
         </nav>
       </header>
 
       <section class="hero">
         <div class="card-dark">
-          <span class="pill"><span class="dot"></span>Windows 11/10 本地優先 ・ 零遙測</span>
-          <h1>讓專注有節奏，<br />把休息還給眼睛。</h1>
-          <p>
+          <span class="pill"><span class="dot"></span><span data-i18n="heroBadge">Windows 11/10 本地優先 ・ 零遙測</span></span>
+          <h1 data-i18n-html="heroTitle">讓專注有節奏，<br />把休息還給眼睛。</h1>
+          <p data-i18n="heroDesc">
             CloudTime 結合低耗能 Win32 視窗統計、可變休息節奏、黑名單全螢幕守護與「未完成代辦小記」，所有資料皆只留存在您的電腦。
           </p>
           <div class="actions">
-            <a class="btn btn-mint" href="https://github.com/O-O1112/cloudtime/releases/latest">
+            <a class="btn btn-mint" href="https://github.com/O-O1112/cloudtime/releases/latest" data-i18n="btnDownloadWin">
               下載 Windows 版 (.exe / .msix)
             </a>
-            <a class="btn btn-ghost" href="https://github.com/O-O1112/cloudtime">
+            <a class="btn btn-ghost" href="https://github.com/O-O1112/cloudtime" data-i18n="btnSource">
               瀏覽原始碼與發行說明
             </a>
           </div>
-          <div style="margin-top:18px;font-size:12px;color:#94a3b8;font-weight:700;">
-            支援 Microsoft Store MSIX 與 NSIS 安裝程式 ・ MIT 開源授權 ・ 不連網、無廣告
+          <div style="margin-top:18px;font-size:12px;color:#94a3b8;font-weight:700;" data-i18n="heroMeta">
+            支援 Microsoft Store MSIX 與 NSIS 安裝程式 ・ MIT 開源授權 ・ 支援繁中與英文切換
           </div>
         </div>
 
@@ -263,7 +282,7 @@
           >
             時間到囉！起來喝水吧～
           </div>
-          <svg class="mascot-float" width="150" height="150" viewBox="0 0 200 200" aria-label="CloudTime 雲朵吉祥物">
+          <svg class="mascot-float" width="150" height="150" viewBox="0 0 200 200" aria-label="CloudTime Mascot">
             <defs>
               <linearGradient id="heroCloud" x1="30" y1="20" x2="170" y2="175" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stop-color="#DDD6FE" />
@@ -295,64 +314,162 @@
               <line x1="130" y1="70" x2="105" y2="80" stroke="#151D2E" stroke-width="7" stroke-linecap="round" />
             </g>
           </svg>
-          <div class="mode-tabs" role="tablist" aria-label="預覽狀態">
-            <button class="active" onclick="setPreview('normal', this)">專注中</button>
-            <button onclick="setPreview('happy', this)">休息中</button>
-            <button onclick="setPreview('angry', this)">黑名單警戒</button>
+          <div class="mode-tabs" role="tablist" aria-label="Preview states">
+            <button class="active" onclick="setPreview('normal', this)" data-i18n="modeFocus">專注中</button>
+            <button onclick="setPreview('happy', this)" data-i18n="modeRest">休息中</button>
+            <button onclick="setPreview('angry', this)" data-i18n="modeAlert">黑名單警戒</button>
           </div>
         </div>
       </section>
 
       <section id="features" class="bento-grid">
         <article class="card-light feature">
-          <span class="pill" style="background:#EEF2FF;color:#3B5BFF;">01 / 多螢幕全螢幕守護</span>
-          <h3>強制擋屏同時保留思考小記</h3>
-          <p>休息與逾時提醒同步覆蓋所有螢幕；可直接在鎖定畫面寫下「未完成代辦小記」，強退或提前退出休息會明確計為違規 +1。</p>
+          <span class="pill" style="background:#EEF2FF;color:#3B5BFF;" data-i18n="f1Badge">01 / 多螢幕全螢幕守護</span>
+          <h3 data-i18n="f1Title">強制擋屏同時保留思考小記</h3>
+          <p data-i18n="f1Desc">休息與逾時提醒同步覆蓋所有螢幕；可直接在鎖定畫面寫下「未完成代辦小記」，強退或提前退出休息會明確計為違規 +1。</p>
         </article>
         <article class="card-dark feature">
-          <span class="pill" style="background:rgba(251,113,133,0.18);color:#FB7185;">02 / 黑白名單引擎</span>
-          <h3>執行檔與視窗標題雙軌規則</h3>
-          <p>一鍵把遊戲或社群網站加入黑名單，開啟瞬間即彈出全螢幕提醒；也可設定白名單專注軟體不計入或計入休息配額。</p>
+          <span class="pill" style="background:rgba(251,113,133,0.18);color:#FB7185;" data-i18n="f2Badge">02 / 黑白名單引擎</span>
+          <h3 data-i18n="f2Title">執行檔與視窗標題雙軌規則</h3>
+          <p data-i18n="f2Desc">一鍵把遊戲或社群網站加入黑名單，開啟瞬間即彈出全螢幕提醒；也可設定白名單專注軟體不計入或計入休息配額。</p>
         </article>
         <article class="card-light feature">
-          <span class="pill" style="background:#CCFBF1;color:#0F766E;">03 / 夜間戰績單與深度分析</span>
-          <h3>高密度圖表一覽專注節奏</h3>
-          <p>提供 24H 時間軸、7x24 熱力圖、5 軸專注雷達與視窗拆解；每晚定時產出 S / A+ / B / C 戰績單並支援 PNG 匯出。</p>
+          <span class="pill" style="background:#CCFBF1;color:#0F766E;" data-i18n="f3Badge">03 / 夜間戰績單與深度分析</span>
+          <h3 data-i18n="f3Title">高密度圖表一覽專注節奏</h3>
+          <p data-i18n="f3Desc">提供 24H 時間軸、7x24 熱力圖、5 軸專注雷達與視窗拆解；每晚定時產出 S / A+ / B / C 戰績單並支援 PNG 匯出。</p>
         </article>
       </section>
 
       <section class="card-light privacy-strip">
         <div style="max-width:640px;">
-          <h2 style="margin:0 0 8px;font-size:20px;font-weight:800;">純本地 SQLite ・ 敏感標題自動遮罩</h2>
-          <p style="margin:0;font-size:14px;color:#475569;font-weight:600;">
+          <h2 style="margin:0 0 8px;font-size:20px;font-weight:800;" data-i18n="privacyTitle">純本地 SQLite ・ 敏感標題自動遮罩</h2>
+          <p style="margin:0;font-size:14px;color:#475569;font-weight:600;" data-i18n="privacyDesc">
             所有視窗時間紀錄僅寫入本機資料庫，零雲端同步、零帳號登入、零分析 SDK。密碼管理員與無痕瀏覽標題會自動遮罩為 [已遮罩]，並支援隨時匯出 JSON 或一鍵清除。
           </p>
         </div>
-        <a class="btn" style="background:var(--navy);color:#fff;" href="./privacy.html">閱讀完整隱私權政策</a>
+        <a class="btn" style="background:var(--navy);color:#fff;" href="./privacy.html" data-i18n="btnReadPrivacy">閱讀完整隱私權政策</a>
       </section>
 
       <footer>
         <span>Copyright (c) 2026 O-O1112 / CloudTime Contributors (MIT License)</span>
         <span>
-          <a href="./privacy.html">隱私政策</a> ・
+          <a href="./privacy.html" data-i18n="footerPrivacy">隱私政策</a> ・
           <a href="https://github.com/O-O1112/cloudtime">GitHub</a> ・
-          <a href="https://github.com/O-O1112/cloudtime/issues">問題回報</a>
+          <a href="https://github.com/O-O1112/cloudtime/issues" data-i18n="footerIssues">問題回報</a>
         </span>
       </footer>
     </div>
 
     <script>
+      var SITE_DICT = {
+        'zh-TW': {
+          brandName: 'CloudTime 雲時',
+          navFeatures: '核心功能',
+          navPrivacy: '隱私政策',
+          navDownload: '免費下載',
+          heroBadge: 'Windows 11/10 本地優先 ・ 零遙測',
+          heroTitle: '讓專注有節奏，<br />把休息還給眼睛。',
+          heroDesc: 'CloudTime 結合低耗能 Win32 視窗統計、可變休息節奏、黑名單全螢幕守護與「未完成代辦小記」，所有資料皆只留存在您的電腦。',
+          btnDownloadWin: '下載 Windows 版 (.exe / .msix)',
+          btnSource: '瀏覽原始碼與發行說明',
+          heroMeta: '支援 Microsoft Store MSIX 與 NSIS 安裝程式 ・ MIT 開源授權 ・ 支援繁中與英文切換',
+          modeFocus: '專注中',
+          modeRest: '休息中',
+          modeAlert: '黑名單警戒',
+          speechNormal: '時間到囉！起來喝水吧～',
+          speechHappy: '休息中，讓眼睛放鬆一下～',
+          speechAngry: '偵測到黑名單，先休息一下吧！',
+          f1Badge: '01 / 多螢幕全螢幕守護',
+          f1Title: '強制擋屏同時保留思考小記',
+          f1Desc: '休息與逾時提醒同步覆蓋所有螢幕；可直接在鎖定畫面寫下「未完成代辦小記」，強退或提前退出休息會明確計為違規 +1。',
+          f2Badge: '02 / 黑白名單引擎',
+          f2Title: '執行檔與視窗標題雙軌規則',
+          f2Desc: '一鍵把遊戲或社群網站加入黑名單，開啟瞬間即彈出全螢幕提醒；也可設定白名單專注軟體不計入或計入休息配額。',
+          f3Badge: '03 / 夜間戰績單與深度分析',
+          f3Title: '高密度圖表一覽專注節奏',
+          f3Desc: '提供 24H 時間軸、7x24 熱力圖、5 軸專注雷達與視窗拆解；每晚定時產出 S / A+ / B / C 戰績單並支援 PNG 匯出。',
+          privacyTitle: '純本地 SQLite ・ 敏感標題自動遮罩',
+          privacyDesc: '所有視窗時間紀錄僅寫入本機資料庫，零雲端同步、零帳號登入、零分析 SDK。密碼管理員與無痕瀏覽標題會自動遮罩為 [已遮罩]，並支援隨時匯出 JSON 或一鍵清除。',
+          btnReadPrivacy: '閱讀完整隱私權政策',
+          footerPrivacy: '隱私政策',
+          footerIssues: '問題回報'
+        },
+        en: {
+          brandName: 'CloudTime',
+          navFeatures: 'Features',
+          navPrivacy: 'Privacy',
+          navDownload: 'Download',
+          heroBadge: 'Windows 11/10 Local-First ・ Zero Telemetry',
+          heroTitle: 'Rhythm for deep focus.<br />Real breaks for your eyes.',
+          heroDesc: 'CloudTime pairs lightweight Win32 window analytics with variable break rhythms, fullscreen blacklist guards, and lockscreen quick notes—kept 100% on your PC.',
+          btnDownloadWin: 'Download for Windows (.exe / .msix)',
+          btnSource: 'Source Code & Releases',
+          heroMeta: 'Microsoft Store MSIX & NSIS Installer ・ MIT Open Source ・ English & Traditional Chinese UI',
+          modeFocus: 'Focus',
+          modeRest: 'Resting',
+          modeAlert: 'Blocked App',
+          speechNormal: 'Time for a break! Stretch and hydrate.',
+          speechHappy: 'Resting... Give your eyes a break.',
+          speechAngry: 'Blacklisted app detected. Take a break!',
+          f1Badge: '01 / Multi-Monitor Screen Guard',
+          f1Title: 'Fullscreen breaks with quick capture',
+          f1Desc: 'Alerts and break timers cover all displays simultaneously while letting you jot down unfinished thoughts. Dismissing early or quitting breaks counts clearly as +1 violation.',
+          f2Badge: '02 / Whitelist & Blacklist Engine',
+          f2Title: 'Executable & Window Title Rules',
+          f2Desc: 'Tag games or distracting sites to trigger instant fullscreen warnings on launch, while letting focus IDEs run seamlessly.',
+          f3Badge: '03 / Analytics & Evening Scorecard',
+          f3Title: 'High-density charts & shareable cards',
+          f3Desc: 'Inspect 24h timelines, 7x24 heatmaps, 5-axis focus radars, and window breakdowns—plus nightly S/A+/B/C scorecards exported as PNG.',
+          privacyTitle: 'Local SQLite Only ・ Automatic Title Redaction',
+          privacyDesc: 'Zero cloud sync, zero accounts, zero analytics SDKs. Password managers and incognito titles are redacted immediately on capture, and you can export JSON or wipe data anytime.',
+          btnReadPrivacy: 'Read Privacy Policy',
+          footerPrivacy: 'Privacy Policy',
+          footerIssues: 'Issues'
+        }
+      };
+
+      var currentLocale = 'zh-TW';
+      var currentMode = 'normal';
+
       function setPreview(mode, btn) {
-        document.querySelectorAll('.mode-tabs button').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
+        currentMode = mode;
+        document.querySelectorAll('.mode-tabs button').forEach(function (b) { b.classList.remove('active'); });
+        if (btn) btn.classList.add('active');
         document.getElementById('eyesNormal').style.display = mode === 'normal' ? 'block' : 'none';
         document.getElementById('eyesHappy').style.display = mode === 'happy' ? 'block' : 'none';
         document.getElementById('eyesAngry').style.display = mode === 'angry' ? 'block' : 'none';
+        var dict = SITE_DICT[currentLocale];
         var speech = document.getElementById('mascotSpeech');
-        if (mode === 'happy') speech.textContent = '休息中，讓眼睛放鬆一下～';
-        else if (mode === 'angry') speech.textContent = '偵測到黑名單，先休息一下吧！';
-        else speech.textContent = '時間到囉！起來喝水吧～';
+        speech.textContent = mode === 'happy' ? dict.speechHappy : mode === 'angry' ? dict.speechAngry : dict.speechNormal;
       }
+
+      function setSiteLocale(loc) {
+        currentLocale = loc === 'en' ? 'en' : 'zh-TW';
+        try { localStorage.setItem('cloudtime_site_locale', currentLocale); } catch (e) {}
+        document.documentElement.lang = currentLocale === 'en' ? 'en' : 'zh-Hant';
+        document.getElementById('btnLangZh').classList.toggle('active', currentLocale === 'zh-TW');
+        document.getElementById('btnLangEn').classList.toggle('active', currentLocale === 'en');
+        var dict = SITE_DICT[currentLocale];
+        document.querySelectorAll('[data-i18n]').forEach(function (el) {
+          var key = el.getAttribute('data-i18n');
+          if (dict[key]) el.textContent = dict[key];
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
+          var key = el.getAttribute('data-i18n-html');
+          if (dict[key]) el.innerHTML = dict[key];
+        });
+        setPreview(currentMode, document.querySelector('.mode-tabs button.active'));
+      }
+
+      (function initLocale() {
+        var saved = null;
+        try { saved = localStorage.getItem('cloudtime_site_locale'); } catch (e) {}
+        if (saved === 'en' || saved === 'zh-TW') {
+          setSiteLocale(saved);
+        } else if (navigator.language && !navigator.language.toLowerCase().startsWith('zh')) {
+          setSiteLocale('en');
+        }
+      })();
     </script>
   </body>
 </html>

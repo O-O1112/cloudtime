@@ -3,6 +3,7 @@ import { DualAreaTrendChart } from '../components/charts/DualAreaTrendChart';
 import { Heatmap7x24 } from '../components/charts/Heatmap7x24';
 import { TreemapBlocks } from '../components/charts/TreemapBlocks';
 import { WeeklyStackedChart } from '../components/charts/WeeklyStackedChart';
+import { useI18n } from '../i18n/translations';
 import { tauriApi } from '../services/tauriApi';
 import type { DeepAnalytics, DrilldownItem } from '../types/models';
 import { categoryColor, formatDurationShort } from '../utils/formatters';
@@ -18,6 +19,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   rangeDays,
   onChangeRange,
 }) => {
+  const { t } = useI18n();
   const apps = analytics?.available_apps ?? [];
   const [selectedApp, setSelectedApp] = useState<string>('');
   const [drillItems, setDrillItems] = useState<DrilldownItem[]>([]);
@@ -50,7 +52,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="w-3 h-3 rounded-full bg-[#4C6BFF]" />
-          <h2 className="text-sm font-extrabold text-[#151D2E]">統計圖庫</h2>
+          <h2 className="text-sm font-extrabold text-[#151D2E]">{t.analyticsGallery}</h2>
         </div>
         <div className="inline-flex p-1 rounded-full bg-white bento-shadow border border-slate-100">
           <button
@@ -103,7 +105,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           style={{ backgroundColor: '#151D2E' }}
         >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-extrabold shrink-0">視窗拆解</h3>
+            <h3 className="text-sm font-extrabold shrink-0">{t.windowDrilldown}</h3>
             <div className="flex flex-wrap gap-1.5 justify-end">
               {apps.slice(0, 8).map((app) => (
                 <button
@@ -142,23 +144,23 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               </div>
             ))}
             {drillItems.length === 0 && (
-              <div className="text-xs font-bold text-slate-400">尚無明細</div>
+              <div className="text-xs font-bold text-slate-400">{t.noDrilldown}</div>
             )}
           </div>
 
           <div className="pt-3 border-t border-white/10 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl p-2 bg-white/5">
-              <div className="text-[11px] font-bold text-slate-400">高峰</div>
+              <div className="text-[11px] font-bold text-slate-400">{t.peakHour}</div>
               <div className="text-sm font-extrabold tabular-nums">{peakHourLabel}</div>
             </div>
             <div className="rounded-xl p-2 bg-white/5">
-              <div className="text-[11px] font-bold text-slate-400">來源</div>
+              <div className="text-[11px] font-bold text-slate-400">{t.topTriggerApp}</div>
               <div className="text-sm font-extrabold truncate">
                 {analytics?.violation_insights.top_trigger_app ?? '--'}
               </div>
             </div>
             <div className="rounded-xl p-2 bg-[#FB7185]/15">
-              <div className="text-[11px] font-bold text-[#FB7185]">連勝 / 延後</div>
+              <div className="text-[11px] font-bold text-[#FB7185]">{t.streakSnooze}</div>
               <div className="text-sm font-extrabold text-[#FB7185] tabular-nums">
                 {analytics?.streak_days ?? 0}d / +{analytics?.violation_insights.avg_extra_min ?? 0}m
               </div>

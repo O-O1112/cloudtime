@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '../../i18n/translations';
 import type { RadarScores } from '../../types/models';
 
 interface FocusRadarChartProps {
@@ -14,8 +15,9 @@ function polarPoint(cx: number, cy: number, radius: number, index: number, total
 }
 
 export const FocusRadarChart: React.FC<FocusRadarChartProps> = ({ radar, compact = false }) => {
+  const { t } = useI18n();
   const values = [radar.focus, radar.stability, radar.goal, radar.routine, radar.restraint];
-  const labels = ['專注', '穩定', '達標', '作息', '克制'];
+  const labels = t.radarLabels;
   const cx = 70;
   const cy = 65;
   const maxR = 46;

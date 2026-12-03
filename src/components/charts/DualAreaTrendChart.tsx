@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '../../i18n/translations';
 
 interface DualAreaTrendChartProps {
   currentWeek: number[];
@@ -20,6 +21,7 @@ export const DualAreaTrendChart: React.FC<DualAreaTrendChartProps> = ({
   currentWeek,
   prevWeek,
 }) => {
+  const { t } = useI18n();
   const latest = currentWeek[currentWeek.length - 1] ?? 100;
   const currLine = buildPolyline(currentWeek);
   const prevLine = buildPolyline(prevWeek);
@@ -28,7 +30,7 @@ export const DualAreaTrendChart: React.FC<DualAreaTrendChartProps> = ({
   return (
     <div className="flex flex-col justify-between h-full">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white/20">專注曲線</span>
+        <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white/20">{t.focusCurve}</span>
         <span className="text-xl font-extrabold tabular-nums">{latest}%</span>
       </div>
       <svg viewBox="0 0 180 80" className="w-full h-24 overflow-visible my-1">
@@ -52,8 +54,8 @@ export const DualAreaTrendChart: React.FC<DualAreaTrendChartProps> = ({
         />
       </svg>
       <div className="flex justify-between text-xs font-bold text-white/75">
-        <span>— 本週</span>
-        <span>--- 上週</span>
+        <span>{t.thisWeek}</span>
+        <span>{t.lastWeek}</span>
       </div>
     </div>
   );

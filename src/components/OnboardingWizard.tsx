@@ -8,6 +8,7 @@ import {
   SparkIcon,
   UploadIcon,
 } from './icons/GeometricIcons';
+import { getTranslations } from '../i18n/translations';
 import type { AppCategory, AppSettings, RuleItem, SettingsPatch } from '../types/models';
 
 interface OnboardingWizardProps {
@@ -51,6 +52,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const [customBlack, setCustomBlack] = useState('');
   const [customWhite, setCustomWhite] = useState('');
   const [uploadErr, setUploadErr] = useState<string | null>(null);
+  const t = getTranslations(settings.locale);
+  const curLocale = settings.locale === 'en' ? 'en' : 'zh-TW';
 
   const goStep = (nextStep: number) => {
     setDir(nextStep >= step ? 'next' : 'prev');
@@ -131,7 +134,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               <button
                 key={idx}
                 onClick={() => goStep(idx)}
-                aria-label={`步驟 ${idx + 1}`}
+                aria-label={t.stepAria(idx + 1)}
                 className="h-2 rounded-full transition-all duration-300 cursor-pointer"
                 style={{
                   width: step === idx ? '28px' : '10px',
@@ -142,12 +145,32 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             ))}
           </div>
 
-          <button
-            onClick={handleComplete}
-            className="text-xs font-extrabold text-slate-400 hover:text-[#151D2E] transition cursor-pointer"
-          >
-            略過
-          </button>
+          <div className="flex items-center gap-2">
+            <div className="inline-flex p-0.5 rounded-full bg-white shadow-sm border border-slate-200">
+              <button
+                onClick={() => onUpdateSettings({ locale: 'zh-TW' })}
+                className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold cursor-pointer transition ${
+                  curLocale === 'zh-TW' ? 'bg-[#151D2E] text-white' : 'text-slate-400'
+                }`}
+              >
+                {t.langLabelZh}
+              </button>
+              <button
+                onClick={() => onUpdateSettings({ locale: 'en' })}
+                className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold cursor-pointer transition ${
+                  curLocale === 'en' ? 'bg-[#151D2E] text-white' : 'text-slate-400'
+                }`}
+              >
+                {t.langLabelEn}
+              </button>
+            </div>
+            <button
+              onClick={handleComplete}
+              className="text-xs font-extrabold text-slate-400 hover:text-[#151D2E] transition cursor-pointer"
+            >
+              {t.skipBtn}
+            </button>
+          </div>
         </div>
 
         {/* Step Body */}
@@ -167,25 +190,25 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <h2 className="text-2xl font-extrabold text-[#151D2E]">歡迎來到 CloudTime</h2>
-                <p className="text-xs font-bold text-slate-500">4 步驟完成您的專屬節奏與黑白名單</p>
+                <h2 className="text-2xl font-extrabold text-[#151D2E]">{t.welcomeTitle}</h2>
+                <p className="text-xs font-bold text-slate-500">{t.welcomeSub}</p>
               </div>
 
               <div className="grid grid-cols-3 gap-3 w-full">
                 <div className="rounded-[24px] p-4 bg-[#151D2E] text-white dark-bento-shadow flex flex-col items-center gap-2 transition-transform hover:-translate-y-0.5">
                   <EyeIcon className="w-5 h-5 text-[#2DD4BF]" />
-                  <span className="text-xs font-extrabold">視窗統計</span>
+                  <span className="text-xs font-extrabold">{t.pillarStats}</span>
                 </div>
                 <div
                   className="rounded-[24px] p-4 text-white dark-bento-shadow flex flex-col items-center gap-2 transition-transform hover:-translate-y-0.5"
                   style={{ background: 'linear-gradient(135deg, #6E82FF, #3B5BFF)' }}
                 >
                   <ShieldAlertIcon className="w-5 h-5 text-white" />
-                  <span className="text-xs font-extrabold">滿版守護</span>
+                  <span className="text-xs font-extrabold">{t.pillarGuard}</span>
                 </div>
                 <div className="rounded-[24px] p-4 bg-white bento-shadow flex flex-col items-center gap-2 transition-transform hover:-translate-y-0.5">
                   <SparkIcon className="w-5 h-5 text-[#FB7185]" />
-                  <span className="text-xs font-extrabold text-[#151D2E]">夜間戰績</span>
+                  <span className="text-xs font-extrabold text-[#151D2E]">{t.pillarReport}</span>
                 </div>
               </div>
             </div>
@@ -201,7 +224,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   <div className="flex justify-between text-xs font-extrabold">
                     <span className="flex items-center gap-1.5">
                       <ClockIcon className="w-4 h-4 text-[#2DD4BF]" />
-                      每日上限
+                      {t.dailyLimit}
                     </span>
                     <span className="text-[#2DD4BF] tabular-nums">
                       {Math.round((settings.daily_limit_min / 60) * 10) / 10}h
@@ -224,7 +247,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   <div className="flex justify-between text-xs font-extrabold">
                     <span className="flex items-center gap-1.5">
                       <EyeIcon className="w-4 h-4 text-[#2DD4BF]" />
-                      使用時間
+                      {t.sessionDuration}
                     </span>
                     <span className="text-[#2DD4BF] tabular-nums">{settings.session_min}m</span>
                   </div>
@@ -243,7 +266,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   <div className="flex justify-between text-xs font-extrabold">
                     <span className="flex items-center gap-1.5">
                       <ClockIcon className="w-4 h-4 text-[#5EEAD4]" />
-                      休息長度
+                      {t.restDuration}
                     </span>
                     <span className="text-[#5EEAD4] tabular-nums">{settings.rest_min}m</span>
                   </div>
@@ -261,7 +284,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 <div className="flex items-center justify-between pt-1">
                   <span className="text-xs font-extrabold flex items-center gap-1.5">
                     <MoonIcon className="w-4 h-4 text-[#8B8BFF]" />
-                    戰績時間
+                    {t.reportTime}
                   </span>
                   <input
                     type="time"
@@ -307,11 +330,11 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                       {settings.session_min}m
                     </div>
                     <div className="text-xs font-extrabold text-[#0D9488] tabular-nums">
-                      休 {settings.rest_min}m
+                      {t.restShort(settings.rest_min)}
                     </div>
                   </div>
                 </div>
-                <span className="text-xs font-bold text-slate-400">可變節奏預覽</span>
+                <span className="text-xs font-bold text-slate-400">{t.rhythmPreview}</span>
               </div>
             </div>
           )}
@@ -321,7 +344,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               <div className="rounded-[24px] p-5 bg-white bento-shadow space-y-3">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#2DD4BF]" />
-                  <span className="text-xs font-extrabold">白名單（專注軟體）</span>
+                  <span className="text-xs font-extrabold">{t.whiteFocusTitle}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {PRESET_WHITE.map((p) => {
@@ -352,7 +375,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                         setCustomWhite('');
                       }
                     }}
-                    placeholder="+ 自訂白名單關鍵字"
+                    placeholder={t.whiteCustomPlaceholder}
                     className="flex-1 px-3.5 py-1.5 rounded-full text-xs bg-[#F3F6FB] focus:outline-none"
                   />
                   <button
@@ -371,7 +394,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               <div className="rounded-[24px] p-5 bg-white bento-shadow space-y-3">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#FB7185]" />
-                  <span className="text-xs font-extrabold">黑名單（啟動即滿版警告）</span>
+                  <span className="text-xs font-extrabold">{t.blackWarnTitle}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {PRESET_BLACK.map((p) => {
@@ -402,7 +425,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                         setCustomBlack('');
                       }
                     }}
-                    placeholder="+ 自訂黑名單關鍵字"
+                    placeholder={t.blackCustomPlaceholder}
                     className="flex-1 px-3.5 py-1.5 rounded-full text-xs bg-[#F3F6FB] focus:outline-none"
                   />
                   <button
@@ -434,7 +457,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   />
                 </div>
                 <div className="flex-1 space-y-2.5">
-                  <div className="text-xs font-extrabold text-white/85">時間到提醒台詞</div>
+                  <div className="text-xs font-extrabold text-white/85">{t.dialogueLabel}</div>
                   <input
                     type="text"
                     value={settings.custom_dialogue}
@@ -444,7 +467,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   />
                   <label className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold bg-white/20 hover:bg-white/30 cursor-pointer">
                     <UploadIcon className="w-3.5 h-3.5" />
-                    上傳自訂圖檔（選填）
+                    {t.uploadOptionalMascot}
                     <input
                       type="file"
                       accept="image/png,image/jpeg,image/webp,image/gif"
@@ -468,9 +491,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   }`}
                 >
                   <div className="text-xs font-extrabold text-[#2DD4BF]">
-                    {settings.floating_enabled ? '已開啟' : '已關閉'}
+                    {settings.floating_enabled ? t.statusOn : t.statusOff}
                   </div>
-                  <div className="text-sm font-extrabold mt-1">桌面懸浮吉祥物</div>
+                  <div className="text-sm font-extrabold mt-1">{t.floatingMascotLabel}</div>
                 </button>
 
                 <button
@@ -486,9 +509,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   }`}
                 >
                   <div className="text-xs font-extrabold text-[#FB7185]">
-                    {settings.blacklist_warning_enabled ? '已開啟' : '已關閉'}
+                    {settings.blacklist_warning_enabled ? t.statusOn : t.statusOff}
                   </div>
-                  <div className="text-sm font-extrabold mt-1">黑名單滿版警告</div>
+                  <div className="text-sm font-extrabold mt-1">{t.blacklistFullscreenLabel}</div>
                 </button>
               </div>
             </div>
@@ -505,7 +528,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   : 'bg-white bento-shadow text-[#151D2E] hover:bg-slate-100'
               }`}
             >
-              上一步
+              {t.prevStep}
             </button>
 
             {step < 3 ? (
@@ -514,7 +537,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 className="px-7 py-2.5 rounded-full text-xs font-extrabold text-white shadow-md transition-transform active:scale-95 cursor-pointer"
                 style={{ backgroundColor: '#151D2E' }}
               >
-                下一步
+                {t.nextStep}
               </button>
             ) : (
               <button
@@ -522,7 +545,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 className="px-7 py-2.5 rounded-full text-xs font-extrabold text-[#0F172A] shadow-md transition-transform active:scale-95 cursor-pointer"
                 style={{ background: 'linear-gradient(135deg, #5EEAD4, #2DD4BF)' }}
               >
-                完成並開始使用
+                {t.finishOnboarding}
               </button>
             )}
           </div>
