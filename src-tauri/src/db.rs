@@ -683,8 +683,8 @@ impl Database {
         let mut white_sec: u64 = 0;
         let mut gray_sec: u64 = 0;
         let mut black_sec: u64 = 0;
-        let mut app_totals: HashMap<String, (AppCategory, u64)> = HashMap::new();
-        let mut window_totals: HashMap<(String, String), (AppCategory, u64)> = HashMap::new();
+        let mut app_totals: HashMap<String, (u64, u64, u64)> = HashMap::new();
+        let mut window_totals: HashMap<(String, String), (u64, u64, u64)> = HashMap::new();
         let mut interval_count: u64 = 0;
         let mut pulse_bars: Vec<(String, u8)> = Vec::new();
 
@@ -724,16 +724,18 @@ impl Database {
                 AppCategory::Black => black_sec += dur,
             }
 
-            let entry = app_totals.entry(app.clone()).or_insert((cat, 0));
-            entry.1 += dur;
-            if cat == AppCategory::Black {
-                entry.0 = AppCategory::Black;
+            let entry = app_totals.entry(app.clone()).or_insert((0, 0, 0));
+            match cat {
+                AppCategory::White => entry.0 += dur,
+                AppCategory::Gray => entry.1 += dur,
+                AppCategory::Black => entry.2 += dur,
             }
 
-            let win_entry = window_totals.entry((app, title)).or_insert((cat, 0));
-            win_entry.1 += dur;
-            if cat == AppCategory::Black {
-                win_entry.0 = AppCategory::Black;
+            let win_entry = window_totals.entry((app, title)).or_insert((0, 0, 0));
+            match cat {
+                AppCategory::White => win_entry.0 += dur,
+                AppCategory::Gray => win_entry.1 += dur,
+                AppCategory::Black => win_entry.2 += dur,
             }
 
             let hr = local_hour_from_ts(started_at) as usize;
@@ -773,15 +775,18 @@ impl Database {
 
         let mut all_apps: Vec<AppUsageRow> = app_totals
             .into_iter()
-            .map(|(app_name, (category, duration_sec))| AppUsageRow {
-                app_name,
-                category,
-                duration_sec,
-                percentage: if total_sec > 0 {
-                    (duration_sec as f64 / total_sec as f64) * 100.0
-                } else {
-                    0.0
-                },
+            .map(|(app_name, (w, g, b))| {
+                let duration_sec = w + g + b;
+                AppUsageRow {
+                    app_name,
+                    category: dominant_category(w, g, b),
+                    duration_sec,
+                    percentage: if total_sec > 0 {
+                        (duration_sec as f64 / total_sec as f64) * 100.0
+                    } else {
+                        0.0
+                    },
+                }
             })
             .collect();
         all_apps.sort_by(|a, b| b.duration_sec.cmp(&a.duration_sec));
@@ -790,16 +795,19 @@ impl Database {
 
         let mut top_windows: Vec<WindowUsageRow> = window_totals
             .into_iter()
-            .map(|((app_name, window_title), (category, duration_sec))| WindowUsageRow {
-                app_name,
-                window_title,
-                category,
-                duration_sec,
-                percentage: if total_sec > 0 {
-                    (duration_sec as f64 / total_sec as f64) * 100.0
-                } else {
-                    0.0
-                },
+            .map(|((app_name, window_title), (w, g, b))| {
+                let duration_sec = w + g + b;
+                WindowUsageRow {
+                    app_name,
+                    window_title,
+                    category: dominant_category(w, g, b),
+                    duration_sec,
+                    percentage: if total_sec > 0 {
+                        (duration_sec as f64 / total_sec as f64) * 100.0
+                    } else {
+                        0.0
+                    },
+                }
             })
             .collect();
         top_windows.sort_by(|a, b| b.duration_sec.cmp(&a.duration_sec));
@@ -1206,11 +1214,7 @@ impl Database {
     pub fn get_evening_report(&self, date_key: &str) -> Result<EveningReport, String> {
         let ov = self.get_overview_stats(date_key)?;
         let violations = self.count_violations_for_date(date_key)?;
-        let focus_pct = if ov.total_sec > 0 {
-            (((ov.white_sec + ov.gray_sec) as f64 / ov.total_sec as f64) * 100.0).round() as u8
-        } else {
-            100
-        };
+        let focus_pct = ov.focus_quality_pct;
 
         let (rank, badge_title) = compute_rank(focus_pct, violations);
 
@@ -1321,6 +1325,16 @@ pub fn compute_rank(focus_pct: u8, violations: u32) -> (String, String) {
         ("B".to_string(), "再五分鐘".to_string())
     } else {
         ("C".to_string(), "破防警告".to_string())
+    }
+}
+
+fn dominant_category(w: u64, g: u64, b: u64) -> AppCategory {
+    if b >= w && b >= g && b > 0 {
+        AppCategory::Black
+    } else if w >= g && w > 0 {
+        AppCategory::White
+    } else {
+        AppCategory::Gray
     }
 }
 
@@ -1477,5 +1491,28 @@ mod tests {
             ..Default::default()
         });
         assert!(err.is_err());
+    }
+
+    #[test]
+    fn test_evening_report_focus_consistency_and_dominant_app_category() {
+        let db = Database::open_in_memory().unwrap();
+        // Mostly Gray usage for chrome.exe (1800s) + brief Black snippet (10s)
+        db.record_activity_tick("2026-12-03", "chrome.exe", "Tauri Docs", AppCategory::Gray, 1000, 1800, false)
+            .unwrap();
+        db.record_activity_tick("2026-12-03", "chrome.exe", "YouTube", AppCategory::Black, 2800, 10, false)
+            .unwrap();
+        for i in 0..4 {
+            db.record_violation("2026-12-03", 3000 + i * 10, "chrome.exe", "YouTube", "esc")
+                .unwrap();
+        }
+
+        let ov = db.get_overview_stats("2026-12-03").unwrap();
+        let report = db.get_evening_report("2026-12-03").unwrap();
+
+        assert_eq!(report.focus_pct, ov.focus_quality_pct);
+        assert!(report.focus_pct < 60);
+        assert_eq!(report.rank, "B");
+        assert_eq!(ov.top_apps[0].app_name, "chrome.exe");
+        assert_eq!(ov.top_apps[0].category, AppCategory::Gray);
     }
 }

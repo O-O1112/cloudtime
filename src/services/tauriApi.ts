@@ -351,12 +351,12 @@ export const tauriApi = {
 
   async getRuntimeInfo(): Promise<RuntimeInfo> {
     if (isTauriRuntime()) return invoke('get_runtime_info');
-    return { version: '0.1.1', is_msix: false, autostart_enabled: false };
+    return { version: '0.1.2', is_msix: false, autostart_enabled: false };
   },
 
   async setAutostartEnabled(enabled: boolean): Promise<RuntimeInfo> {
     if (isTauriRuntime()) return invoke('set_autostart_enabled', { enabled });
-    return { version: '0.1.1', is_msix: false, autostart_enabled: enabled };
+    return { version: '0.1.2', is_msix: false, autostart_enabled: enabled };
   },
 
   async exportUserData(): Promise<string> {

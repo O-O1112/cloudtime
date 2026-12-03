@@ -1,5 +1,5 @@
 ﻿PackageIdentifier: O-O1112.CloudTime
-PackageVersion: 0.1.1
+PackageVersion: 0.1.2
 InstallerLocale: zh-TW
 Platform:
   - Windows.Desktop
@@ -8,7 +8,7 @@ InstallerType: nullsoft
 Scope: user
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/O-O1112/cloudtime/releases/download/v0.1.1/CloudTime_0.1.1_x64-setup.exe
+    InstallerUrl: https://github.com/O-O1112/cloudtime/releases/download/v0.1.2/CloudTime_0.1.2_x64-setup.exe
     InstallerSha256: 0B9512A8EA9ACCC6F758FA665B348D46CDA81F033CF4AD58D424FF8C963CE7EA
 ManifestType: installer
 ManifestVersion: 1.6.0

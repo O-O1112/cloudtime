@@ -1,6 +1,6 @@
 [package]
 name = "cloudtime"
-version = "0.1.1"
+version = "0.1.2"
 description = "CloudTime 螢幕時間小助手"
 authors = ["CloudTime"]
 edition = "2021"

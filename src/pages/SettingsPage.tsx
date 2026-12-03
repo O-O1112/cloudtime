@@ -183,6 +183,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               {Math.round((sliderDraft.daily_limit_min / 60) * 10) / 10}h
             </span>
           </div>
+          <div className="text-[11px] font-semibold text-slate-400">{t.dailyLimitHint}</div>
           <input
             type="range"
             min={30}
@@ -207,6 +208,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               {sliderDraft.session_min}m
             </span>
           </div>
+          <div className="text-[11px] font-semibold text-slate-400">{t.sessionDurationHint}</div>
           <input
             type="range"
             min={5}
@@ -231,6 +233,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               {sliderDraft.rest_min}m
             </span>
           </div>
+          <div className="text-[11px] font-semibold text-slate-400">{t.restDurationHint}</div>
           <input
             type="range"
             min={1}
@@ -255,6 +258,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               {Math.round(sliderDraft.idle_threshold_sec / 60)}m
             </span>
           </div>
+          <div className="text-[11px] font-semibold text-slate-400">{t.idlePauseHint}</div>
           <input
             type="range"
             min={60}
@@ -269,23 +273,26 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           />
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-[#1E293B] flex items-center justify-between">
-          <span className="text-xs font-extrabold flex items-center gap-2">
-            <MoonIcon className="w-4 h-4 text-[#8B8BFF]" />
-            {t.reportTime}
-          </span>
-          <input
-            type="time"
-            value={settings.report_time}
-            onChange={(e) => onUpdateSettings({ report_time: e.target.value })}
-            className="px-3 py-1 rounded-full bg-white/10 text-xs font-extrabold text-white focus:outline-none tabular-nums"
-          />
+        <div className="p-3.5 rounded-2xl bg-[#1E293B] space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold flex items-center gap-2">
+              <MoonIcon className="w-4 h-4 text-[#8B8BFF]" />
+              {t.reportTime}
+            </span>
+            <input
+              type="time"
+              value={settings.report_time}
+              onChange={(e) => onUpdateSettings({ report_time: e.target.value })}
+              className="px-3 py-1 rounded-full bg-white/10 text-xs font-extrabold text-white focus:outline-none tabular-nums"
+            />
+          </div>
+          <div className="text-[11px] font-semibold text-slate-400">{t.reportTimeHint}</div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
           <button
             onClick={() => onUpdateSettings({ floating_enabled: !settings.floating_enabled })}
-            className={`py-2.5 px-2 rounded-2xl text-xs font-extrabold cursor-pointer transition ${
+            className={`py-2.5 px-2.5 rounded-2xl text-[11px] font-extrabold cursor-pointer transition ${
               settings.floating_enabled ? 'bg-[#2DD4BF] text-[#0F172A]' : 'bg-[#1E293B] text-slate-300'
             }`}
           >
@@ -298,7 +305,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 blacklist_warning_enabled: !settings.blacklist_warning_enabled,
               })
             }
-            className={`py-2.5 px-2 rounded-2xl text-xs font-extrabold cursor-pointer transition ${
+            className={`py-2.5 px-2.5 rounded-2xl text-[11px] font-extrabold cursor-pointer transition ${
               settings.blacklist_warning_enabled
                 ? 'bg-[#FB7185] text-[#151D2E]'
                 : 'bg-[#1E293B] text-slate-300'
@@ -313,7 +320,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 whitelist_counts_for_break: !settings.whitelist_counts_for_break,
               })
             }
-            className={`py-2.5 px-2 rounded-2xl text-xs font-extrabold cursor-pointer transition ${
+            className={`py-2.5 px-2.5 rounded-2xl text-[11px] font-extrabold cursor-pointer transition ${
               settings.whitelist_counts_for_break
                 ? 'bg-[#4C6BFF] text-white'
                 : 'bg-[#1E293B] text-slate-300'
@@ -322,6 +329,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             {t.toggleWhiteBreak(settings.whitelist_counts_for_break)}
           </button>
         </div>
+        <p className="text-[11px] font-semibold text-slate-400 leading-relaxed px-1">
+          {t.rulesTogglesHint}
+        </p>
       </div>
 
       {/* Right: Whitelist/Blacklist + Mascot Customizer */}
@@ -548,7 +558,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#3B5BFF]" />
               <span className="text-xs font-extrabold text-[#151D2E]">
-                CloudTime v{runtimeInfo?.version ?? '0.1.1'}
+                CloudTime v{runtimeInfo?.version ?? '0.1.2'}
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#F3F6FB] text-slate-500">
                 {runtimeInfo?.is_msix ? t.msixStoreBadge : t.desktopBadge}
