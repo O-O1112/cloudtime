@@ -1,0 +1,11 @@
+services:
+  # 僅供純前端 UI 預覽與單元測試使用；完整 Windows 桌面偵測請於本機執行 npm run tauri dev
+  web-preview:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"

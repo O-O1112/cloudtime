@@ -1,0 +1,27 @@
+# Node / Frontend
+node_modules/
+dist/
+*.local
+.vite/
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Local SQLite / Secrets / Env
+.env
+*.db
+*.db-shm
+*.db-wal
+
+# Store packaging intermediate artifacts
+packaging/msix/staging/
+*.msix
+*.appx
+*.cer
+*.pfx
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+desktop.ini

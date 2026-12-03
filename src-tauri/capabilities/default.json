@@ -1,0 +1,15 @@
+{
+  "$schema": "https://genapi.tauri.app/docs/2/capabilities",
+  "identifier": "default",
+  "description": "CloudTime least-privilege capabilities for application windows",
+  "windows": ["main", "floating-mascot", "tray-popover", "evening-report", "blacklist-warn-*", "alert-*"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-hide",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "core:window:allow-close",
+    "core:event:default"
+  ]
+}

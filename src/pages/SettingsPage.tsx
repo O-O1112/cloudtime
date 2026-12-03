@@ -1,0 +1,515 @@
+import React, { useState } from 'react';
+import { MascotCloud } from '../components/MascotCloud';
+import {
+  ClockIcon,
+  EyeIcon,
+  MoonIcon,
+  PauseIcon,
+  TrashIcon,
+  UploadIcon,
+} from '../components/icons/GeometricIcons';
+import type {
+  AppCategory,
+  AppSettings,
+  MascotMood,
+  RuleItem,
+  RuntimeInfo,
+  SettingsPatch,
+} from '../types/models';
+
+interface SettingsPageProps {
+  settings: AppSettings;
+  rules: RuleItem[];
+  runtimeInfo: RuntimeInfo | null;
+  onUpdateSettings: (patch: SettingsPatch) => Promise<void>;
+  onAddRule: (pattern: string, matchType: 'exe' | 'title', category: AppCategory) => Promise<void>;
+  onDeleteRule: (id: number) => Promise<void>;
+  onUploadMascot: (file: File) => Promise<void>;
+  onClearMascot: () => Promise<void>;
+  onClearHistory: () => Promise<void>;
+  onReplayOnboarding: () => Promise<void>;
+  onToggleAutostart: (enabled: boolean) => Promise<void>;
+  onExportData: () => Promise<string>;
+}
+
+export const SettingsPage: React.FC<SettingsPageProps> = ({
+  settings,
+  rules,
+  runtimeInfo,
+  onUpdateSettings,
+  onAddRule,
+  onDeleteRule,
+  onUploadMascot,
+  onClearMascot,
+  onClearHistory,
+  onReplayOnboarding,
+  onToggleAutostart,
+  onExportData,
+}) => {
+  const [whiteInput, setWhiteInput] = useState('');
+  const [whiteType, setWhiteType] = useState<'exe' | 'title'>('exe');
+  const [blackInput, setBlackInput] = useState('');
+  const [blackType, setBlackType] = useState<'exe' | 'title'>('title');
+  const [previewMood, setPreviewMood] = useState<MascotMood>('normal');
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+
+  const whiteRules = rules.filter((r) => r.category === 'white');
+  const blackRules = rules.filter((r) => r.category === 'black');
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError(null);
+    try {
+      await onUploadMascot(file);
+    } catch (err) {
+      setUploadError(String(err));
+    }
+    e.target.value = '';
+  };
+
+  return (
+    <div className="pop-in grid grid-cols-1 lg:grid-cols-12 gap-5">
+      {/* Left: Variable Duration & Rules Dark Card */}
+      <div
+        className="lg:col-span-5 rounded-[28px] p-6 text-white dark-bento-shadow space-y-3.5"
+        style={{ backgroundColor: '#151D2E' }}
+      >
+        <h2 className="text-sm font-extrabold">規則</h2>
+
+        <div className="p-3.5 rounded-2xl bg-[#1E293B] space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold flex items-center gap-2">
+              <ClockIcon className="w-4 h-4 text-[#2DD4BF]" />
+              每日上限
+            </span>
+            <span className="text-xs font-extrabold text-[#2DD4BF] tabular-nums">
+              {Math.round((settings.daily_limit_min / 60) * 10) / 10}h
+            </span>
+          </div>
+          <input
+            type="range"
+            min={30}
+            max={720}
+            step={30}
+            value={settings.daily_limit_min}
+            onChange={(e) => onUpdateSettings({ daily_limit_min: Number(e.target.value) })}
+            className="w-full accent-[#2DD4BF] cursor-pointer"
+          />
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-[#1E293B] space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold flex items-center gap-2">
+              <EyeIcon className="w-4 h-4 text-[#2DD4BF]" />
+              使用時間
+            </span>
+            <span className="text-xs font-extrabold text-[#2DD4BF] tabular-nums">
+              {settings.session_min}m
+            </span>
+          </div>
+          <input
+            type="range"
+            min={5}
+            max={120}
+            step={5}
+            value={settings.session_min}
+            onChange={(e) => onUpdateSettings({ session_min: Number(e.target.value) })}
+            className="w-full accent-[#2DD4BF] cursor-pointer"
+          />
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-[#1E293B] space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold flex items-center gap-2">
+              <ClockIcon className="w-4 h-4 text-[#5EEAD4]" />
+              休息長度
+            </span>
+            <span className="text-xs font-extrabold text-[#5EEAD4] tabular-nums">
+              {settings.rest_min}m
+            </span>
+          </div>
+          <input
+            type="range"
+            min={1}
+            max={30}
+            step={1}
+            value={settings.rest_min}
+            onChange={(e) => onUpdateSettings({ rest_min: Number(e.target.value) })}
+            className="w-full accent-[#5EEAD4] cursor-pointer"
+          />
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-[#1E293B] space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold flex items-center gap-2">
+              <PauseIcon className="w-4 h-4 text-[#8B8BFF]" />
+              閒置暫停
+            </span>
+            <span className="text-xs font-extrabold text-[#8B8BFF] tabular-nums">
+              {Math.round(settings.idle_threshold_sec / 60)}m
+            </span>
+          </div>
+          <input
+            type="range"
+            min={60}
+            max={900}
+            step={60}
+            value={settings.idle_threshold_sec}
+            onChange={(e) => onUpdateSettings({ idle_threshold_sec: Number(e.target.value) })}
+            className="w-full accent-[#8B8BFF] cursor-pointer"
+          />
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-[#1E293B] flex items-center justify-between">
+          <span className="text-xs font-extrabold flex items-center gap-2">
+            <MoonIcon className="w-4 h-4 text-[#8B8BFF]" />
+            戰績時間
+          </span>
+          <input
+            type="time"
+            value={settings.report_time}
+            onChange={(e) => onUpdateSettings({ report_time: e.target.value })}
+            className="px-3 py-1 rounded-full bg-white/10 text-xs font-extrabold text-white focus:outline-none tabular-nums"
+          />
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 pt-1">
+          <button
+            onClick={() => onUpdateSettings({ floating_enabled: !settings.floating_enabled })}
+            className={`py-2.5 px-2 rounded-2xl text-xs font-extrabold cursor-pointer transition ${
+              settings.floating_enabled ? 'bg-[#2DD4BF] text-[#0F172A]' : 'bg-[#1E293B] text-slate-300'
+            }`}
+          >
+            懸浮：{settings.floating_enabled ? '開' : '關'}
+          </button>
+
+          <button
+            onClick={() =>
+              onUpdateSettings({
+                blacklist_warning_enabled: !settings.blacklist_warning_enabled,
+              })
+            }
+            className={`py-2.5 px-2 rounded-2xl text-xs font-extrabold cursor-pointer transition ${
+              settings.blacklist_warning_enabled
+                ? 'bg-[#FB7185] text-[#151D2E]'
+                : 'bg-[#1E293B] text-slate-300'
+            }`}
+          >
+            黑名單警告：{settings.blacklist_warning_enabled ? '開' : '關'}
+          </button>
+
+          <button
+            onClick={() =>
+              onUpdateSettings({
+                whitelist_counts_for_break: !settings.whitelist_counts_for_break,
+              })
+            }
+            className={`py-2.5 px-2 rounded-2xl text-xs font-extrabold cursor-pointer transition ${
+              settings.whitelist_counts_for_break
+                ? 'bg-[#4C6BFF] text-white'
+                : 'bg-[#1E293B] text-slate-300'
+            }`}
+          >
+            白計休息：{settings.whitelist_counts_for_break ? '開' : '關'}
+          </button>
+        </div>
+      </div>
+
+      {/* Right: Whitelist/Blacklist + Mascot Customizer */}
+      <div className="lg:col-span-7 flex flex-col gap-5">
+        <div className="rounded-[28px] p-6 bg-white bento-shadow border border-slate-100 space-y-4">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#2DD4BF]" />
+              <span className="text-xs font-extrabold text-[#151D2E]">白名單</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {whiteRules.map((r) => (
+                <span
+                  key={r.id}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold bg-[#D1FAE5] text-[#065F46]"
+                >
+                  <span className="opacity-60">{r.match_type}</span>
+                  <span>{r.pattern}</span>
+                  <button
+                    onClick={() => onDeleteRule(r.id)}
+                    className="hover:opacity-60 cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2 mt-2.5">
+              <select
+                value={whiteType}
+                onChange={(e) => setWhiteType(e.target.value as 'exe' | 'title')}
+                className="px-3 py-1.5 rounded-full text-xs font-bold bg-[#F3F6FB] border border-slate-200"
+              >
+                <option value="exe">exe</option>
+                <option value="title">標題</option>
+              </select>
+              <input
+                type="text"
+                value={whiteInput}
+                onChange={(e) => setWhiteInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && whiteInput.trim()) {
+                    onAddRule(whiteInput.trim(), whiteType, 'white');
+                    setWhiteInput('');
+                  }
+                }}
+                placeholder="+ App / 關鍵字"
+                className="flex-1 px-3.5 py-1.5 rounded-full text-xs bg-[#F3F6FB] border border-slate-200 focus:outline-none focus:border-[#2DD4BF]"
+              />
+              <button
+                onClick={() => {
+                  if (!whiteInput.trim()) return;
+                  onAddRule(whiteInput.trim(), whiteType, 'white');
+                  setWhiteInput('');
+                }}
+                className="px-4 py-1.5 rounded-full text-xs font-extrabold bg-[#2DD4BF] text-[#0F172A] cursor-pointer"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FB7185]" />
+              <span className="text-xs font-extrabold text-[#151D2E]">黑名單</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {blackRules.map((r) => (
+                <span
+                  key={r.id}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold bg-[#FFE4E6] text-[#9F1239]"
+                >
+                  <span className="opacity-60">{r.match_type}</span>
+                  <span>{r.pattern}</span>
+                  <button
+                    onClick={() => onDeleteRule(r.id)}
+                    className="hover:opacity-60 cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2 mt-2.5">
+              <select
+                value={blackType}
+                onChange={(e) => setBlackType(e.target.value as 'exe' | 'title')}
+                className="px-3 py-1.5 rounded-full text-xs font-bold bg-[#F3F6FB] border border-slate-200"
+              >
+                <option value="title">標題</option>
+                <option value="exe">exe</option>
+              </select>
+              <input
+                type="text"
+                value={blackInput}
+                onChange={(e) => setBlackInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && blackInput.trim()) {
+                    onAddRule(blackInput.trim(), blackType, 'black');
+                    setBlackInput('');
+                  }
+                }}
+                placeholder="+ App / 關鍵字"
+                className="flex-1 px-3.5 py-1.5 rounded-full text-xs bg-[#F3F6FB] border border-slate-200 focus:outline-none focus:border-[#FB7185]"
+              />
+              <button
+                onClick={() => {
+                  if (!blackInput.trim()) return;
+                  onAddRule(blackInput.trim(), blackType, 'black');
+                  setBlackInput('');
+                }}
+                className="px-4 py-1.5 rounded-full text-xs font-extrabold bg-[#FB7185] text-white cursor-pointer"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-400">
+              隱私遮罩詞：{settings.redact_keywords.length} 組
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={onReplayOnboarding}
+                className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#EEF2FF] text-[#3730A3] hover:opacity-80 cursor-pointer"
+              >
+                重播引導
+              </button>
+              <button
+                onClick={onClearHistory}
+                className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-rose-50 text-[#E11D48] hover:bg-rose-100 cursor-pointer flex items-center gap-1.5"
+              >
+                <TrashIcon className="w-3.5 h-3.5" />
+                清除紀錄
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Mascot Customizer Gradient Card */}
+        <div
+          className="rounded-[28px] p-6 text-white dark-bento-shadow flex flex-col sm:flex-row items-center gap-5"
+          style={{ background: 'linear-gradient(135deg, #6E82FF 0%, #3B5BFF 100%)' }}
+        >
+          <div className="w-24 h-24 rounded-full bg-white/15 flex items-center justify-center p-2 shrink-0">
+            <MascotCloud
+              mood={previewMood}
+              customImageUrl={settings.custom_mascot_data_url}
+              className="w-20 h-20"
+            />
+          </div>
+          <div className="flex-1 w-full space-y-3">
+            <input
+              type="text"
+              value={settings.custom_dialogue}
+              onChange={(e) => onUpdateSettings({ custom_dialogue: e.target.value })}
+              maxLength={120}
+              className="w-full px-4 py-2.5 rounded-2xl text-sm font-extrabold text-[#151D2E] bg-white shadow-sm focus:outline-none"
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              {(['normal', 'happy', 'angry'] as MascotMood[]).map((m) => (
+                <button
+                  key={m}
+                  onClick={() => setPreviewMood(m)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold cursor-pointer ${
+                    previewMood === m ? 'bg-white text-[#151D2E]' : 'bg-white/20 text-white'
+                  }`}
+                >
+                  {m === 'normal' ? '| |' : m === 'happy' ? '^ ^' : '！'}
+                </button>
+              ))}
+
+              <label className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-white/20 hover:bg-white/30 text-white cursor-pointer flex items-center gap-1.5">
+                <UploadIcon className="w-3.5 h-3.5" />
+                圖檔
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+              </label>
+
+              {settings.custom_mascot_data_url && (
+                <button
+                  onClick={onClearMascot}
+                  className="px-3 py-1.5 rounded-full text-xs font-extrabold bg-rose-500/80 text-white cursor-pointer"
+                >
+                  還原
+                </button>
+              )}
+            </div>
+            {uploadError && <p className="text-xs font-bold text-rose-200">{uploadError}</p>}
+          </div>
+        </div>
+
+        {/* Store Compliance: Autostart, Export & Privacy Notice */}
+        <div className="rounded-[28px] p-5 bg-white bento-shadow border border-slate-100 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#3B5BFF]" />
+              <span className="text-xs font-extrabold text-[#151D2E]">
+                CloudTime v{runtimeInfo?.version ?? '0.1.0'}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#F3F6FB] text-slate-500">
+                {runtimeInfo?.is_msix ? 'Microsoft Store' : 'Windows Desktop'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={async () => {
+                  try {
+                    await onToggleAutostart(!(runtimeInfo?.autostart_enabled ?? false));
+                    setStatusNotice(
+                      !(runtimeInfo?.autostart_enabled ?? false)
+                        ? '已開啟開機自動啟動'
+                        : '已關閉開機自動啟動',
+                    );
+                  } catch (err) {
+                    setStatusNotice(String(err));
+                  }
+                }}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition ${
+                  runtimeInfo?.autostart_enabled
+                    ? 'bg-[#2DD4BF] text-[#0F172A]'
+                    : 'bg-[#F3F6FB] text-slate-600'
+                }`}
+              >
+                {runtimeInfo?.is_msix
+                  ? '商店啟動項設定'
+                  : `開機自啟：${runtimeInfo?.autostart_enabled ? '開' : '關'}`}
+              </button>
+
+              <button
+                onClick={async () => {
+                  try {
+                    const out = await onExportData();
+                    setStatusNotice(`已匯出：${out}`);
+                  } catch (err) {
+                    setStatusNotice(String(err));
+                  }
+                }}
+                className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#151D2E] text-white cursor-pointer hover:opacity-90"
+              >
+                匯出 JSON
+              </button>
+
+              <button
+                onClick={() => setShowPrivacyModal(true)}
+                className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#EEF2FF] text-[#3730A3] cursor-pointer hover:opacity-80"
+              >
+                隱私與授權
+              </button>
+            </div>
+          </div>
+
+          {statusNotice && (
+            <div className="px-3.5 py-2 rounded-2xl bg-[#F3F6FB] text-xs font-bold text-slate-600 break-all">
+              {statusNotice}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {showPrivacyModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.72)' }}
+        >
+          <div
+            className="w-full max-w-lg rounded-[28px] p-6 space-y-4 shadow-2xl pop-in"
+            style={{ backgroundColor: '#F3F6FB', color: '#151D2E' }}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold">隱私權政策與 MIT 授權聲明</h3>
+              <button
+                onClick={() => setShowPrivacyModal(false)}
+                className="px-3 py-1 rounded-full text-xs font-extrabold bg-[#151D2E] text-white cursor-pointer"
+              >
+                關閉
+              </button>
+            </div>
+            <div className="rounded-2xl p-4 bg-white text-xs font-bold text-slate-600 space-y-2 leading-relaxed">
+              <p>1. 100% 本機運行：前景程式與標題僅儲存於本機 SQLite，零遙測、零雲端傳輸、零廣告追蹤。</p>
+              <p>2. 敏感詞遮罩：密碼管理員與無痕視窗會於寫入當下自動替換為 [已遮罩]。</p>
+              <p>3. 資料主權：可隨時於設定頁匯出 JSON 備份或一鍵清除全部本機紀錄。</p>
+              <p>4. 授權條款：MIT License (c) 2026 O-O1112 / CloudTime Contributors。</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,22 @@
+PackageIdentifier: O-O1112.CloudTime
+PackageVersion: 0.1.0
+PackageLocale: zh-TW
+Publisher: O-O1112
+PublisherUrl: https://github.com/O-O1112/cloudtime
+PublisherSupportUrl: https://github.com/O-O1112/cloudtime/issues
+PrivacyUrl: https://o-o1112.github.io/cloudtime/privacy.html
+PackageName: CloudTime
+PackageUrl: https://o-o1112.github.io/cloudtime/
+License: MIT
+LicenseUrl: https://github.com/O-O1112/cloudtime/blob/main/LICENSE
+Copyright: Copyright (c) 2026 O-O1112 / CloudTime Contributors
+ShortDescription: 100% 本地優先、零遙測的 Windows 螢幕時間管理與專注小助手。
+Description: CloudTime 具備可變專注與休息節奏、黑白名單警告、多螢幕全螢幕鎖定與代辦小記、深度統計圖表與夜間戰績單匯出功能，所有紀錄皆僅存於本機 SQLite。
+Tags:
+  - screen-time
+  - focus
+  - pomodoro
+  - productivity
+  - wellbeing
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0
