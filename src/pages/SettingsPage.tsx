@@ -52,6 +52,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [whiteType, setWhiteType] = useState<'exe' | 'title'>('exe');
   const [blackInput, setBlackInput] = useState('');
   const [blackType, setBlackType] = useState<'exe' | 'title'>('title');
+  const [redactInput, setRedactInput] = useState('');
   const [previewMood, setPreviewMood] = useState<MascotMood>('normal');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
@@ -62,6 +63,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     daily_limit_min: settings.daily_limit_min,
     session_min: settings.session_min,
     rest_min: settings.rest_min,
+    snooze_min: settings.snooze_min,
     idle_threshold_sec: settings.idle_threshold_sec,
   });
   const sliderTimerRef = useRef<number | null>(null);
@@ -75,12 +77,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       daily_limit_min: settings.daily_limit_min,
       session_min: settings.session_min,
       rest_min: settings.rest_min,
+      snooze_min: settings.snooze_min,
       idle_threshold_sec: settings.idle_threshold_sec,
     });
   }, [
     settings.daily_limit_min,
     settings.session_min,
     settings.rest_min,
+    settings.snooze_min,
     settings.idle_threshold_sec,
   ]);
 
@@ -97,7 +101,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   }, []);
 
   const updateSlider = (
-    key: 'daily_limit_min' | 'session_min' | 'rest_min' | 'idle_threshold_sec',
+    key: 'daily_limit_min' | 'session_min' | 'rest_min' | 'snooze_min' | 'idle_threshold_sec',
     value: number,
   ) => {
     setSliderDraft((prev) => ({ ...prev, [key]: value }));
@@ -108,7 +112,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   };
 
   const flushSlider = (
-    key: 'daily_limit_min' | 'session_min' | 'rest_min' | 'idle_threshold_sec',
+    key: 'daily_limit_min' | 'session_min' | 'rest_min' | 'snooze_min' | 'idle_threshold_sec',
     value: number,
   ) => {
     if (sliderTimerRef.current) {
@@ -116,6 +120,21 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       sliderTimerRef.current = null;
     }
     onUpdateSettings({ [key]: value });
+  };
+
+  const handleAddRedact = () => {
+    const clean = redactInput.trim();
+    if (!clean) return;
+    if (!settings.redact_keywords.some((k) => k.toLowerCase() === clean.toLowerCase())) {
+      onUpdateSettings({ redact_keywords: [...settings.redact_keywords, clean] });
+    }
+    setRedactInput('');
+  };
+
+  const handleRemoveRedact = (kw: string) => {
+    onUpdateSettings({
+      redact_keywords: settings.redact_keywords.filter((k) => k !== kw),
+    });
   };
 
   const commitDialogue = () => {
@@ -245,6 +264,31 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               flushSlider('rest_min', Number((e.target as HTMLInputElement).value))
             }
             className="w-full accent-[#5EEAD4] cursor-pointer"
+          />
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-[#1E293B] space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold flex items-center gap-2">
+              <ClockIcon className="w-4 h-4 text-[#FB7185]" />
+              {t.snoozeDuration}
+            </span>
+            <span className="text-xs font-extrabold text-[#FB7185] tabular-nums">
+              {sliderDraft.snooze_min}m
+            </span>
+          </div>
+          <div className="text-[11px] font-semibold text-slate-400">{t.snoozeDurationHint}</div>
+          <input
+            type="range"
+            min={1}
+            max={30}
+            step={1}
+            value={sliderDraft.snooze_min}
+            onChange={(e) => updateSlider('snooze_min', Number(e.target.value))}
+            onPointerUp={(e) =>
+              flushSlider('snooze_min', Number((e.target as HTMLInputElement).value))
+            }
+            className="w-full accent-[#FB7185] cursor-pointer"
           />
         </div>
 
@@ -453,11 +497,58 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-400">
-              {t.privacyRedactCount(settings.redact_keywords.length)}
-            </span>
-            <div className="flex items-center gap-2">
+          <div className="pt-3 border-t border-slate-100 space-y-3">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-[#151D2E]">
+                  {t.privacyRedactCount(settings.redact_keywords.length)}
+                </span>
+                <span className="text-[11px] font-semibold text-slate-400">
+                  {t.privacyRedactHint}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {settings.redact_keywords.map((kw) => (
+                  <span
+                    key={kw}
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F3F6FB] text-slate-600"
+                  >
+                    <span>{kw}</span>
+                    <button
+                      onClick={() => handleRemoveRedact(kw)}
+                      aria-label={`remove-${kw}`}
+                      className="hover:text-[#E11D48] cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={redactInput}
+                  onChange={(e) => setRedactInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                    if (e.key === 'Enter' && redactInput.trim()) {
+                      e.preventDefault();
+                      handleAddRedact();
+                    }
+                  }}
+                  placeholder={t.redactPlaceholder}
+                  className="flex-1 px-3.5 py-1.5 rounded-full text-xs bg-[#F3F6FB] border border-slate-200 focus:outline-none focus:border-[#4C6BFF]"
+                />
+                <button
+                  onClick={handleAddRedact}
+                  className="px-4 py-1.5 rounded-full text-xs font-extrabold bg-[#151D2E] text-white cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
               <button
                 onClick={onReplayOnboarding}
                 className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#EEF2FF] text-[#3730A3] hover:opacity-80 cursor-pointer"

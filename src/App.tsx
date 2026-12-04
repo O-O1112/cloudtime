@@ -65,6 +65,7 @@ export const App: React.FC = () => {
   const { view, isPrimary } = getWindowViewMode();
   const [tab, setTab] = useState<MainTab>(getInitialTab);
   const [rangeDays, setRangeDays] = useState<7 | 30>(7);
+  const [reportDate, setReportDate] = useState<string>('');
 
   const [live, setLive] = useState<LiveState>({
     mode: 'tracking',
@@ -116,7 +117,7 @@ export const App: React.FC = () => {
         const [rulesRes, analyticsRes, reportRes, runtimeRes] = await Promise.allSettled([
           tauriApi.listRules(),
           tauriApi.getDeepAnalytics(rangeDays),
-          tauriApi.getEveningReport(),
+          tauriApi.getEveningReport(reportDate || undefined),
           tauriApi.getRuntimeInfo(),
         ]);
         if (rulesRes.status === 'fulfilled') setRules(rulesRes.value);
@@ -125,19 +126,19 @@ export const App: React.FC = () => {
         if (runtimeRes.status === 'fulfilled') setRuntimeInfo(runtimeRes.value);
       }
       if (view === 'report') {
-        tauriApi.getEveningReport().then(setReport).catch(() => {});
+        tauriApi.getEveningReport(reportDate || undefined).then(setReport).catch(() => {});
       }
     } catch {
       // keep existing UI state resilient
     }
-  }, [view, rangeDays]);
+  }, [view, rangeDays, reportDate]);
 
   useEffect(() => {
     refreshData();
     const timer = window.setInterval(() => {
       if (view === 'main') {
         tauriApi.getOverviewStats().then(setStats).catch(() => {});
-        tauriApi.getEveningReport().then(setReport).catch(() => {});
+        tauriApi.getEveningReport(reportDate || undefined).then(setReport).catch(() => {});
       }
     }, 10000);
 
@@ -316,6 +317,11 @@ export const App: React.FC = () => {
           <EveningReportPage
             report={report}
             settings={settings}
+            selectedDate={reportDate}
+            onSelectDate={async (dk) => {
+              setReportDate(dk);
+              setReport(await tauriApi.getEveningReport(dk));
+            }}
             onCopyImage={tauriApi.copyReportImage}
             onSavePng={tauriApi.saveReportPng}
           />
@@ -388,6 +394,11 @@ export const App: React.FC = () => {
               todos={todos}
               onToggleTodo={handleToggleTodo}
               onDeleteTodo={handleDeleteTodo}
+              onAddTodo={(c) => handleAddTodo(c, 'manual')}
+              onTogglePause={async () => {
+                setLive(await tauriApi.pauseTracking(live.mode === 'paused' ? 0 : 15));
+              }}
+              onStartRest={() => handleStartRest(settings?.rest_min)}
               onQuickAddRule={async (pattern, matchType, category) => {
                 await handleAddRule(pattern, matchType, category);
                 setStats(await tauriApi.getOverviewStats());
@@ -431,6 +442,11 @@ export const App: React.FC = () => {
             <EveningReportPage
               report={report}
               settings={settings}
+              selectedDate={reportDate}
+              onSelectDate={async (dk) => {
+                setReportDate(dk);
+                setReport(await tauriApi.getEveningReport(dk));
+              }}
               onCopyImage={tauriApi.copyReportImage}
               onSavePng={tauriApi.saveReportPng}
             />

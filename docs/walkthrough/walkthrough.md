@@ -19,16 +19,24 @@
 7. **v0.1.2 戰績單專注度不一致與設定頁白話說明優化**：
    - **戰績單修正（[db.rs](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/src/db.rs)）**：`get_evening_report` 改為直接採用含違規扣分與灰／黑名單權重的 `ov.focus_quality_pct`，避免「違規 16 次、評級 C 卻顯示專注 100%」；應用程式列表分類改用 `dominant_category(w, g, b)` 依累積時長佔比決定主顏色，不再因單次誤觸黑名單頁籤就把整條 `chrome.exe` 塗紅。
    - **設定頁白話文案（[translations.ts](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/i18n/translations.ts)、[SettingsPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/SettingsPage.tsx)）**：將「白計休息」、「懸浮」、「使用時間」等過於精簡之詞條改為白話中英文名稱並補上單行說明副標。
+8. **完整功能補齊與介面精煉**：
+   - **移除測試按鈕（[App.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/App.tsx)、[OverviewPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/OverviewPage.tsx)）**：移除頂部「時間到」測試按鈕及違規徽章誤觸發事件。
+   - **總覽頁互動補齊（[OverviewPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/OverviewPage.tsx)）**：於 Hero 卡片補上「暫停 15m / 恢復計時」與「立即休息」按鈕；於底部「未完成小記」補上輸入框與 `+ 記下`（含 IME 組字保護），可隨時手動新增待辦。
+   - **設定頁隱藏能力開放（[SettingsPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/SettingsPage.tsx)）**：補上「違規後再提醒間隔 (`snooze_min`)」滑桿與「隱私遮罩詞 (`redact_keywords`)」標籤增刪介面。
+   - **戰績單歷史日期瀏覽（[EveningReportPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/EveningReportPage.tsx)）**：補上 `< 前一天 / 後一天 >` 日期切換列，並固定以選擇日期向後端查詢。
+   - **系統匣右鍵捷徑與清除同步（[tray.rs](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/src/tray.rs)、[commands.rs](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/src/commands.rs)）**：系統匣右鍵選單補上「立即開始休息」與「暫停 15 分鐘 / 恢復」，切換懸浮吉祥物及清除資料均廣播事件同步各視窗。
 
-## 2. v0.1.2 發行與本地建置產物
+## 2. 最新本地建置與 GitHub Release
 
-- **GitHub Release (`Latest`)**：https://github.com/O-O1112/cloudtime/releases/tag/v0.1.2 （`Release Windows Bundles` run `47224943788` 成功發佈）
-- **Windows 安裝程式 (NSIS)**：[CloudTime_0.1.2_x64-setup.exe](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/nsis/CloudTime_0.1.2_x64-setup.exe)（本地 `3,231,338` bytes；GitHub Release SHA256：`4608769CA27326E43FC2F78EA72E27BF3F13C1492C6EDA64B41134B84A1DD1E2`）
-- **Microsoft Store MSIX 套件**：[CloudTime_0.1.2.0_x64.msix](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/msix/CloudTime_0.1.2.0_x64.msix)（本地 `4,498,587` bytes；GitHub Release SHA256：`52AEDEFFA8D60773032BA64FC64CD8921730E51F745B3A215DC14A0E9463E058`）
+- **GitHub Release (`Latest`)**：https://github.com/O-O1112/cloudtime/releases/tag/v0.1.2 （公開下載版）
+- **最新本地建置產物（含上述全部功能補齊）**：
+  - [cloudtime.exe](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/cloudtime.exe)（`12,880,384` bytes）
+  - [CloudTime_0.1.2_x64-setup.exe](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/nsis/CloudTime_0.1.2_x64-setup.exe)（`3,240,138` bytes）
+  - [CloudTime_0.1.2.0_x64.msix](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/msix/CloudTime_0.1.2.0_x64.msix)（`4,512,626` bytes）
 
 ## 3. 驗證結果
 
-- `npm run test`：`Test Files 2 passed (2)`、`Tests 8 passed (8)`
-- `npm run build`：`tsc && vite build` 通過（`67 modules transformed`，JS `288.89 kB` / CSS `34.11 kB`）
-- `cargo test`：`12 passed; 0 failed; 0 ignored`（新增戰績單專注度與主分類測試 `test_evening_report_focus_consistency_and_dominant_app_category`）
+- `npm run test`：`Test Files 2 passed (2)`、`Tests 10 passed (10)`
+- `npm run build`：`tsc && vite build` 通過（`67 modules transformed`，JS `294.55 kB` / CSS `34.35 kB`）
+- `cargo test`：`12 passed; 0 failed; 0 ignored`
 - `npm run tauri build` + `scripts/build-msix.ps1 -Version "0.1.2.0"`：均以 exit code 0 成功建置。

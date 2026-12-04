@@ -281,6 +281,8 @@ pub fn clear_history_data(app: AppHandle, state: State<'_, AppState>) -> Result<
         engine.to_live_state(&settings)
     };
     let _ = app.emit("state://tick", live);
+    let _ = app.emit("violations://updated", ());
+    let _ = app.emit("todos://updated", ());
     Ok(())
 }
 

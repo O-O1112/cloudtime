@@ -10,19 +10,43 @@ import { categoryColor, formatDurationShort } from '../utils/formatters';
 interface EveningReportPageProps {
   report: EveningReport | null;
   settings: AppSettings | null;
+  selectedDate?: string;
+  onSelectDate?: (dateKey: string) => void;
   onCopyImage: (base64Png: string) => Promise<void>;
   onSavePng: (base64Png: string) => Promise<string>;
+}
+
+function localTodayKey(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function shiftDateKey(dateKey: string, deltaDays: number): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  if (!y || !m || !d) return localTodayKey();
+  const dt = new Date(y, m - 1, d + deltaDays);
+  const yy = dt.getFullYear();
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
 }
 
 export const EveningReportPage: React.FC<EveningReportPageProps> = ({
   report,
   settings,
+  selectedDate,
+  onSelectDate,
   onCopyImage,
   onSavePng,
 }) => {
   const { t } = useI18n();
   const cardRef = useRef<HTMLDivElement>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const todayKey = localTodayKey();
+  const activeDate = selectedDate || report?.date_key || todayKey;
 
   const safeReport: EveningReport = report ?? {
     date_key: '2026-12-01',
@@ -76,6 +100,27 @@ export const EveningReportPage: React.FC<EveningReportPageProps> = ({
 
   return (
     <div className="pop-in flex flex-col items-center justify-center py-2">
+      {onSelectDate && (
+        <div className="mb-3 inline-flex items-center gap-2 p-1 rounded-full bg-white bento-shadow border border-slate-100">
+          <button
+            onClick={() => onSelectDate(shiftDateKey(activeDate, -1))}
+            className="px-3 py-1 rounded-full text-xs font-extrabold text-slate-600 hover:bg-[#F3F6FB] cursor-pointer"
+          >
+            &lt; {t.prevDayBtn}
+          </button>
+          <span className="px-2 text-xs font-extrabold text-[#151D2E] tabular-nums">
+            {activeDate}
+            {activeDate === todayKey ? ` (${t.todayLabel})` : ''}
+          </span>
+          <button
+            disabled={activeDate >= todayKey}
+            onClick={() => onSelectDate(shiftDateKey(activeDate, 1))}
+            className="px-3 py-1 rounded-full text-xs font-extrabold text-slate-600 hover:bg-[#F3F6FB] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {t.nextDayBtn} &gt;
+          </button>
+        </div>
+      )}
       <div
         ref={cardRef}
         className="w-full max-w-[400px] rounded-[32px] p-4 bg-white shadow-2xl border border-slate-100 space-y-3"

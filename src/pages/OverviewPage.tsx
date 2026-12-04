@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { MascotCloud } from '../components/MascotCloud';
-import { ShieldAlertIcon, TrashIcon } from '../components/icons/GeometricIcons';
+import { ClockIcon, PauseIcon, ShieldAlertIcon, TrashIcon } from '../components/icons/GeometricIcons';
 import { DonutRatioChart } from '../components/charts/DonutRatioChart';
 import { FocusRadarChart } from '../components/charts/FocusRadarChart';
 import { Timeline24hChart } from '../components/charts/Timeline24hChart';
 import { ViolationSpikeChart } from '../components/charts/ViolationSpikeChart';
 import { useI18n } from '../i18n/translations';
 import type { AppCategory, AppSettings, LiveState, OverviewStats, TodoItem } from '../types/models';
-import { categoryColor, formatDurationShort } from '../utils/formatters';
+import { categoryColor, formatClockMMSS, formatDurationShort } from '../utils/formatters';
 
 interface OverviewPageProps {
   live: LiveState;
@@ -16,6 +16,9 @@ interface OverviewPageProps {
   todos: TodoItem[];
   onToggleTodo: (id: number) => void;
   onDeleteTodo: (id: number) => void;
+  onAddTodo: (content: string) => Promise<void>;
+  onTogglePause: () => Promise<void>;
+  onStartRest: () => Promise<void>;
   onQuickAddRule: (pattern: string, matchType: 'exe' | 'title', category: AppCategory) => void;
 }
 
@@ -31,10 +34,14 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
   todos,
   onToggleTodo,
   onDeleteTodo,
+  onAddTodo,
+  onTogglePause,
+  onStartRest,
   onQuickAddRule,
 }) => {
   const { t } = useI18n();
   const [listMode, setListMode] = useState<'windows' | 'apps'>('windows');
+  const [todoDraft, setTodoDraft] = useState('');
   const sessionElapsedMin = Math.floor(live.session_elapsed_sec / 60);
   const sessionLimitMin = Math.max(1, Math.floor(live.session_limit_sec / 60));
   const sessionPct = Math.min(100, Math.round((live.session_elapsed_sec / Math.max(1, live.session_limit_sec)) * 100));
@@ -146,6 +153,28 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             <span className="text-xs font-extrabold text-[#2DD4BF] tabular-nums shrink-0">
               {sessionElapsedMin}/{sessionLimitMin}m
             </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              onClick={onTogglePause}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition flex items-center gap-1.5 ${
+                live.mode === 'paused'
+                  ? 'bg-[#2DD4BF] text-[#0F172A]'
+                  : 'bg-white/10 text-slate-200 hover:bg-white/20'
+              }`}
+            >
+              <PauseIcon className="w-3.5 h-3.5" />
+              {live.mode === 'paused'
+                ? t.resumeTrackingBtn(formatClockMMSS(live.pause_remaining_sec))
+                : t.pauseBtn15m}
+            </button>
+            <button
+              onClick={onStartRest}
+              className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#4C6BFF] text-white hover:opacity-90 cursor-pointer transition flex items-center gap-1.5"
+            >
+              <ClockIcon className="w-3.5 h-3.5" />
+              {t.startRestBtn(settings?.rest_min ?? 5)}
+            </button>
           </div>
         </div>
       </div>
@@ -361,10 +390,40 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
       </div>
 
       {/* Unfinished Todos Strip */}
-      <div className="lg:col-span-12 rounded-[24px] px-5 py-3.5 bg-white bento-shadow border border-slate-100 flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#4C6BFF]" />
-          <span className="text-xs font-extrabold text-[#151D2E]">{t.unfinishedTodos}</span>
+      <div className="lg:col-span-12 rounded-[24px] px-5 py-3.5 bg-white bento-shadow border border-slate-100 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#4C6BFF]" />
+            <span className="text-xs font-extrabold text-[#151D2E]">{t.unfinishedTodos}</span>
+          </div>
+          <div className="flex items-center gap-1.5 w-full sm:w-auto sm:min-w-[260px]">
+            <input
+              type="text"
+              value={todoDraft}
+              onChange={(e) => setTodoDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                if (e.key === 'Enter' && todoDraft.trim()) {
+                  e.preventDefault();
+                  onAddTodo(todoDraft.trim());
+                  setTodoDraft('');
+                }
+              }}
+              maxLength={160}
+              placeholder={t.addManualTodoPlaceholder}
+              className="flex-1 px-3 py-1 rounded-full text-xs bg-[#F3F6FB] border border-slate-200 focus:outline-none focus:border-[#4C6BFF]"
+            />
+            <button
+              onClick={() => {
+                if (!todoDraft.trim()) return;
+                onAddTodo(todoDraft.trim());
+                setTodoDraft('');
+              }}
+              className="px-3 py-1 rounded-full text-xs font-extrabold bg-[#4C6BFF] text-white cursor-pointer shrink-0"
+            >
+              {t.addTodoBtn}
+            </button>
+          </div>
         </div>
         <div className="flex-1 flex flex-wrap items-center gap-2">
           {todos.length === 0 ? (

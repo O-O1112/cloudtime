@@ -1,9 +1,13 @@
-use crate::overlay::{ensure_floating_mascot, show_evening_report_window, show_main_window, toggle_tray_popover};
+use crate::models::TrackerMode;
+use crate::overlay::{
+    close_blacklist_warning, ensure_floating_mascot, show_alert_overlays, show_evening_report_window,
+    show_main_window, toggle_tray_popover,
+};
 use crate::state::AppState;
 use std::sync::atomic::Ordering;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, Wry};
+use tauri::{AppHandle, Emitter, Manager, Wry};
 
 fn build_tray_menu(app: &AppHandle, is_en: bool) -> Result<Menu<Wry>, String> {
     let show_item = MenuItem::with_id(
@@ -18,6 +22,26 @@ fn build_tray_menu(app: &AppHandle, is_en: bool) -> Result<Menu<Wry>, String> {
         app,
         "tray_report",
         if is_en { "Evening Report" } else { "查看本日戰績單" },
+        true,
+        None::<&str>,
+    )
+    .map_err(|e| e.to_string())?;
+    let rest_item = MenuItem::with_id(
+        app,
+        "tray_rest",
+        if is_en { "Start Break Now" } else { "立即開始休息" },
+        true,
+        None::<&str>,
+    )
+    .map_err(|e| e.to_string())?;
+    let pause_item = MenuItem::with_id(
+        app,
+        "tray_pause",
+        if is_en {
+            "Pause 15m / Resume"
+        } else {
+            "暫停 15 分鐘 / 恢復"
+        },
         true,
         None::<&str>,
     )
@@ -43,8 +67,18 @@ fn build_tray_menu(app: &AppHandle, is_en: bool) -> Result<Menu<Wry>, String> {
     )
     .map_err(|e| e.to_string())?;
 
-    Menu::with_items(app, &[&show_item, &report_item, &float_item, &quit_item])
-        .map_err(|e| e.to_string())
+    Menu::with_items(
+        app,
+        &[
+            &show_item,
+            &report_item,
+            &rest_item,
+            &pause_item,
+            &float_item,
+            &quit_item,
+        ],
+    )
+    .map_err(|e| e.to_string())
 }
 
 pub fn refresh_tray_locale(app: &AppHandle, locale: &str) {
@@ -93,16 +127,56 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), String> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             "tray_show" => show_main_window(app, Some("overview")),
             "tray_report" => show_evening_report_window(app),
+            "tray_rest" => {
+                let live_opt = {
+                    let state = app.state::<AppState>();
+                    let db = state.db.lock().unwrap();
+                    let mut engine = state.engine.lock().unwrap();
+                    db.get_settings().ok().map(|s| {
+                        engine.begin_rest(s.rest_min);
+                        engine.to_live_state(&s)
+                    })
+                };
+                if let Some(live) = live_opt {
+                    close_blacklist_warning(app);
+                    show_alert_overlays(app);
+                    let _ = app.emit("state://tick", live);
+                }
+            }
+            "tray_pause" => {
+                let live_opt = {
+                    let state = app.state::<AppState>();
+                    let db = state.db.lock().unwrap();
+                    let mut engine = state.engine.lock().unwrap();
+                    db.get_settings().ok().map(|s| {
+                        if engine.mode == TrackerMode::Paused {
+                            engine.resume();
+                        } else {
+                            engine.pause(15);
+                        }
+                        engine.to_live_state(&s)
+                    })
+                };
+                if let Some(live) = live_opt {
+                    let _ = app.emit("state://tick", live);
+                }
+            }
             "tray_float" => {
-                {
+                let updated_opt = {
                     let state = app.state::<AppState>();
                     let db = state.db.lock().unwrap();
                     if let Ok(s) = db.get_settings() {
                         let next = if s.floating_enabled { "false" } else { "true" };
                         let _ = db.set_setting("floating_enabled", next);
+                        db.get_settings().ok()
+                    } else {
+                        None
                     }
-                }
+                };
                 ensure_floating_mascot(app);
+                if let Some(updated) = updated_opt {
+                    let _ = app.emit("settings://updated", updated);
+                }
             }
             "tray_quit" => {
                 let state = app.state::<AppState>();

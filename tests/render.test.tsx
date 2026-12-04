@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import App from '../src/App';
 import { OnboardingWizard } from '../src/components/OnboardingWizard';
+import { EveningReportPage } from '../src/pages/EveningReportPage';
 import { FullscreenAlertPage } from '../src/pages/FullscreenAlertPage';
+import { OverviewPage } from '../src/pages/OverviewPage';
 import { SettingsPage } from '../src/pages/SettingsPage';
 
 describe('App view rendering smoke tests', () => {
@@ -184,5 +186,85 @@ describe('App view rendering smoke tests', () => {
     fireEvent.change(dialogueInput, { target: { value: '喝水伸懶腰！' } });
     fireEvent.blur(dialogueInput);
     expect(onUpdateSettings).toHaveBeenCalledWith({ custom_dialogue: '喝水伸懶腰！' });
+
+    const redactInput = screen.getByPlaceholderText('+ 隱私關鍵字（如 銀行、keepass）');
+    fireEvent.change(redactInput, { target: { value: 'metamask' } });
+    fireEvent.keyDown(redactInput, { key: 'Enter' });
+    expect(onUpdateSettings).toHaveBeenCalledWith({ redact_keywords: ['metamask'] });
+  });
+
+  it('supports manual quick-note add and pause/rest controls on OverviewPage', () => {
+    const onAddTodo = vi.fn().mockResolvedValue(undefined);
+    const onTogglePause = vi.fn().mockResolvedValue(undefined);
+    const onStartRest = vi.fn().mockResolvedValue(undefined);
+    const noop = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <OverviewPage
+        live={{
+          mode: 'tracking',
+          active_app: 'Code.exe',
+          active_title: 'cloudtime',
+          active_category: 'white',
+          session_elapsed_sec: 300,
+          session_limit_sec: 2700,
+          rest_remaining_sec: 0,
+          pause_remaining_sec: 0,
+          daily_used_sec: 600,
+          daily_limit_sec: 21600,
+          blacklist_used_sec: 0,
+          today_violations: 0,
+          mascot_mood: 'normal',
+          custom_dialogue: '時間到囉！',
+        }}
+        stats={null}
+        settings={null}
+        todos={[]}
+        onToggleTodo={noop}
+        onDeleteTodo={noop}
+        onAddTodo={onAddTodo}
+        onTogglePause={onTogglePause}
+        onStartRest={onStartRest}
+        onQuickAddRule={noop}
+      />,
+    );
+
+    fireEvent.click(screen.getByText('暫停 15m'));
+    expect(onTogglePause).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByText('立即休息 5m'));
+    expect(onStartRest).toHaveBeenCalledTimes(1);
+
+    const todoInput = screen.getByPlaceholderText('+ 新增未完成小記（Enter）');
+    fireEvent.change(todoInput, { target: { value: '補齊單元測試' } });
+    fireEvent.keyDown(todoInput, { key: 'Enter' });
+    expect(onAddTodo).toHaveBeenCalledWith('補齊單元測試');
+  });
+
+  it('switches historical dates on EveningReportPage', () => {
+    const onSelectDate = vi.fn();
+    render(
+      <EveningReportPage
+        report={{
+          date_key: '2026-12-04',
+          rank: 'S',
+          badge_title: '自律大師',
+          total_sec: 3600,
+          focus_pct: 95,
+          violations: 0,
+          top_apps: [],
+          peak_24h: new Array(12).fill(10),
+          radar: { focus: 95, stability: 90, goal: 50, routine: 95, restraint: 100 },
+        }}
+        settings={null}
+        selectedDate="2026-12-04"
+        onSelectDate={onSelectDate}
+        onCopyImage={vi.fn().mockResolvedValue(undefined)}
+        onSavePng={vi.fn().mockResolvedValue('out.png')}
+      />,
+    );
+
+    fireEvent.click(screen.getByText('< 前一天'));
+    expect(onSelectDate).toHaveBeenCalledWith('2026-12-03');
   });
 });
