@@ -7,7 +7,6 @@ const zhTW = {
   navAnalytics: '統計',
   navSettings: '設定',
   navReport: '戰績',
-  btnTriggerAlert: '時間到',
   langLabelZh: '繁中',
   langLabelEn: 'EN',
 
@@ -18,7 +17,6 @@ const zhTW = {
   focusRadar: '專注雷達',
   switchesPerHr: (n: number | string) => `${n} 次/hr`,
   violation: '違規',
-  testOverlayTitle: '測試全螢幕提醒',
   todayWindowsAndApps: '今日視窗與程式時間',
   tabWindows: '視窗明細',
   tabApps: '程式彙總',
@@ -167,7 +165,6 @@ const en: typeof zhTW = {
   navAnalytics: 'Analytics',
   navSettings: 'Settings',
   navReport: 'Report',
-  btnTriggerAlert: 'Break Now',
   langLabelZh: '繁中',
   langLabelEn: 'EN',
 
@@ -178,7 +175,6 @@ const en: typeof zhTW = {
   focusRadar: 'Focus Radar',
   switchesPerHr: (n: number | string) => `${n}/hr`,
   violation: 'Violations',
-  testOverlayTitle: 'Test Fullscreen Alert',
   todayWindowsAndApps: 'Today Windows & Apps',
   tabWindows: 'Windows',
   tabApps: 'Apps',

@@ -17,7 +17,6 @@ interface OverviewPageProps {
   onToggleTodo: (id: number) => void;
   onDeleteTodo: (id: number) => void;
   onQuickAddRule: (pattern: string, matchType: 'exe' | 'title', category: AppCategory) => void;
-  onTriggerAlert: () => void;
 }
 
 function formatPrecise(sec: number): string {
@@ -33,7 +32,6 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
   onToggleTodo,
   onDeleteTodo,
   onQuickAddRule,
-  onTriggerAlert,
 }) => {
   const { t } = useI18n();
   const [listMode, setListMode] = useState<'windows' | 'apps'>('windows');
@@ -207,15 +205,13 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
           </div>
         </div>
 
-        <button
-          onClick={onTriggerAlert}
-          title={t.testOverlayTitle}
-          className="my-1 px-6 py-2.5 rounded-full flex items-center gap-2 shadow-lg cursor-pointer transition-transform hover:scale-105"
+        <div
+          className="my-1 px-6 py-2.5 rounded-full flex items-center gap-2 shadow-lg"
           style={{ backgroundColor: '#FB7185', color: '#151D2E' }}
         >
           <span className="text-2xl font-extrabold tabular-nums">{live.today_violations}</span>
           <ShieldAlertIcon className="w-5 h-5" />
-        </button>
+        </div>
 
         <ViolationSpikeChart hourlyCounts={stats?.violation_hourly ?? []} />
       </div>

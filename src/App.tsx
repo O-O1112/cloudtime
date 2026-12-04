@@ -377,15 +377,6 @@ export const App: React.FC = () => {
                   {t.langLabelEn}
                 </button>
               </div>
-
-              <button
-                onClick={() => tauriApi.triggerTestAlert()}
-                className="px-4 py-2 rounded-full text-xs font-extrabold text-white transition-transform active:scale-95 cursor-pointer shadow-md flex items-center gap-1.5"
-                style={{ background: 'linear-gradient(135deg, #FB7185, #F43F5E)' }}
-              >
-                <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                {t.btnTriggerAlert}
-              </button>
             </div>
           </header>
 
@@ -401,7 +392,6 @@ export const App: React.FC = () => {
                 await handleAddRule(pattern, matchType, category);
                 setStats(await tauriApi.getOverviewStats());
               }}
-              onTriggerAlert={() => tauriApi.triggerTestAlert()}
             />
           )}
 
