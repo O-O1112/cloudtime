@@ -33,10 +33,10 @@
 ## 2. 最新本地建置與 GitHub Release
 
 - **GitHub Release (`Latest`)**：https://github.com/O-O1112/cloudtime/releases/tag/v0.1.3
-- **最新本地建置產物（`v0.1.3` 含純本機智慧引擎與全數補齊功能）**：
-  - [cloudtime.exe](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/cloudtime.exe)（`12,968,448` bytes）
-  - [CloudTime_0.1.3_x64-setup.exe](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/nsis/CloudTime_0.1.3_x64-setup.exe)（`3,253,073` bytes，SHA256：`1508256CDEB803D08BF4A23DD74F9FB097BBB149E654F55F712ECD184BF99293`）
-  - [CloudTime_0.1.3.0_x64.msix](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/bundle/msix/CloudTime_0.1.3.0_x64.msix)（`4,551,182` bytes）
+- **最新 Release 與本地建置產物（`v0.1.3` 含純本機智慧引擎與全數補齊功能）**：
+  - [cloudtime.exe](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/target/release/cloudtime.exe)（本地建置 `12,968,448` bytes）
+  - `CloudTime_0.1.3_x64-setup.exe`（GitHub Release 發布檔 `3,250,805` bytes，SHA256：`827FCF68308733C5DFD1B74B25DF4497DCB6C543AC804119EF9957991AC9349C`）
+  - `CloudTime_0.1.3.0_x64.msix`（GitHub Release 發布檔 `4,541,630` bytes，SHA256：`80C2B7B35A23DFE36B88774DB1025837EAC9EB68452C921F4FDD07C318900B58`）
 
 ## 3. 驗證結果
 

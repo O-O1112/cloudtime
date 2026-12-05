@@ -9,6 +9,6 @@ Scope: user
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/O-O1112/cloudtime/releases/download/v0.1.3/CloudTime_0.1.3_x64-setup.exe
-    InstallerSha256: 1508256CDEB803D08BF4A23DD74F9FB097BBB149E654F55F712ECD184BF99293
+    InstallerSha256: 827FCF68308733C5DFD1B74B25DF4497DCB6C543AC804119EF9957991AC9349C
 ManifestType: installer
 ManifestVersion: 1.6.0
