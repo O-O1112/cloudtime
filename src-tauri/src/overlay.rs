@@ -463,6 +463,7 @@ fn load_settings_or_default(db: &crate::db::Database) -> crate::models::AppSetti
         floating_y: 640,
         whitelist_counts_for_break: true,
         blacklist_warning_enabled: true,
+        smart_flow_protection: true,
         onboarding_completed: true,
         locale: "zh-TW".to_string(),
         redact_keywords: vec![],

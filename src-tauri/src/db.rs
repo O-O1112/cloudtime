@@ -1,7 +1,7 @@
 use crate::models::{
     AppCategory, AppSettings, AppUsageRow, DailyTrendRow, DeepAnalytics, DrilldownItem,
-    EveningReport, HourlyBucket, OverviewStats, RadarScores, RuleItem, SettingsPatch, TodoItem,
-    ViolationInsights, WindowUsageRow,
+    EveningReport, HourlyBucket, OverviewStats, RadarScores, RuleItem, SettingsPatch,
+    SmartInsights, TodoItem, ViolationInsights, WindowUsageRow,
 };
 use chrono::{Datelike, Duration, Local, NaiveDate, TimeZone};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -122,6 +122,7 @@ impl Database {
             ("floating_y", "640"),
             ("whitelist_counts_for_break", "true"),
             ("blacklist_warning_enabled", "true"),
+            ("smart_flow_protection", "true"),
             ("onboarding_completed", "false"),
             ("locale", "zh-TW"),
             (
@@ -244,6 +245,7 @@ impl Database {
             floating_y: parse_i32("floating_y", 640),
             whitelist_counts_for_break: parse_bool("whitelist_counts_for_break", true),
             blacklist_warning_enabled: parse_bool("blacklist_warning_enabled", true),
+            smart_flow_protection: parse_bool("smart_flow_protection", true),
             onboarding_completed: parse_bool("onboarding_completed", false),
             locale: match map.get("locale").map(|s| s.as_str()) {
                 Some("en") => "en".to_string(),
@@ -301,6 +303,9 @@ impl Database {
         }
         if let Some(v) = patch.blacklist_warning_enabled {
             self.set_setting("blacklist_warning_enabled", if v { "true" } else { "false" })?;
+        }
+        if let Some(v) = patch.smart_flow_protection {
+            self.set_setting("smart_flow_protection", if v { "true" } else { "false" })?;
         }
         if let Some(v) = patch.onboarding_completed {
             self.set_setting("onboarding_completed", if v { "true" } else { "false" })?;
@@ -1314,6 +1319,98 @@ impl Database {
         });
         serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())
     }
+
+    pub fn get_smart_insights(&self, range_days: u32) -> Result<SmartInsights, String> {
+        let days = range_days.clamp(1, 30) as i64;
+        let today = Local::now().date_naive();
+        let start_date = (today - Duration::days(days - 1))
+            .format("%Y-%m-%d")
+            .to_string();
+
+        let settings = self.get_settings()?;
+        let rules = self.list_rules()?;
+
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT date_key, app_name, window_title, category, started_at, duration_sec
+                 FROM activity_intervals
+                 WHERE date_key >= ?1",
+            )
+            .map_err(|e| e.to_string())?;
+        let interval_rows = stmt
+            .query_map(params![start_date], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    AppCategory::from_str(&row.get::<_, String>(3)?),
+                    row.get::<_, i64>(4)?,
+                    row.get::<_, i64>(5)?.max(0) as u64,
+                ))
+            })
+            .map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+
+        let mut hourly_buckets: Vec<(u8, u64, u64)> = Vec::with_capacity(interval_rows.len());
+        let mut suggestion_rows: Vec<(String, String, AppCategory, u64)> = Vec::new();
+        let mut day_totals: BTreeMap<String, (u64, u64, u64)> = BTreeMap::new();
+
+        for (dk, app, title, cat, started_at, dur) in interval_rows {
+            let hour = local_hour_from_ts(started_at);
+            let white_part = if cat == AppCategory::White { dur } else { 0 };
+            hourly_buckets.push((hour, white_part, dur));
+            if cat == AppCategory::Gray {
+                suggestion_rows.push((app, title, cat, dur));
+            }
+            let entry = day_totals.entry(dk).or_insert((0, 0, 0));
+            match cat {
+                AppCategory::White => entry.0 += dur,
+                AppCategory::Gray => entry.1 += dur,
+                AppCategory::Black => entry.2 += dur,
+            }
+        }
+
+        let mut v_stmt = self
+            .conn
+            .prepare("SELECT date_key, occurred_at FROM violations WHERE date_key >= ?1")
+            .map_err(|e| e.to_string())?;
+        let v_rows = v_stmt
+            .query_map(params![start_date], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+            })
+            .map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+
+        let mut viol_hours = [0u32; 24];
+        let mut day_viols: HashMap<String, u32> = HashMap::new();
+        for (dk, occurred_at) in v_rows {
+            let h = local_hour_from_ts(occurred_at);
+            if (h as usize) < 24 {
+                viol_hours[h as usize] += 1;
+            }
+            *day_viols.entry(dk).or_insert(0) += 1;
+        }
+
+        let focus_pcts: Vec<u8> = day_totals
+            .into_iter()
+            .map(|(dk, (w, g, b))| {
+                let v = *day_viols.get(&dk).unwrap_or(&0);
+                compute_focus_quality(w, g, b, v)
+            })
+            .collect();
+
+        let suggestions = crate::smart::build_smart_suggestions(&suggestion_rows, &rules);
+        Ok(crate::smart::compute_smart_insights(
+            &hourly_buckets,
+            &viol_hours,
+            &focus_pcts,
+            settings.session_min,
+            suggestions,
+        ))
+    }
 }
 
 pub fn compute_rank(focus_pct: u8, violations: u32) -> (String, String) {
@@ -1514,5 +1611,18 @@ mod tests {
         assert_eq!(report.rank, "B");
         assert_eq!(ov.top_apps[0].app_name, "chrome.exe");
         assert_eq!(ov.top_apps[0].category, AppCategory::Gray);
+    }
+
+    #[test]
+    fn test_db_smart_insights_suggests_unclassified_tools() {
+        let db = Database::open_in_memory().unwrap();
+        let now = Local::now().timestamp();
+        let today = Local::now().format("%Y-%m-%d").to_string();
+        db.record_activity_tick(&today, "Cursor.exe", "smart.rs - Cursor", AppCategory::Gray, now, 1800, false)
+            .unwrap();
+        let insights = db.get_smart_insights(7).unwrap();
+        assert_eq!(insights.suggestions.len(), 1);
+        assert_eq!(insights.suggestions[0].pattern, "Cursor.exe");
+        assert_eq!(insights.suggestions[0].suggested_category, AppCategory::White);
     }
 }

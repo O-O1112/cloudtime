@@ -238,6 +238,15 @@ export const EveningReportPage: React.FC<EveningReportPageProps> = ({
               />
             ))}
           </div>
+
+          <div className="pt-2 border-t border-white/10 text-[11px] leading-relaxed text-slate-300">
+            <span className="font-extrabold text-[#2DD4BF] mr-1.5">{t.coachSummaryTitle}:</span>
+            {safeReport.violations === 0 && safeReport.focus_pct >= 80
+              ? t.coachGood
+              : safeReport.violations >= 3
+                ? t.coachWarn
+                : t.coachBalanced}
+          </div>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AppCategory {
     White,
@@ -62,6 +62,9 @@ pub struct LiveState {
     pub today_violations: u32,
     pub mascot_mood: MascotMood,
     pub custom_dialogue: String,
+    pub smart_grace_active: bool,
+    pub smart_grace_reason: String,
+    pub smart_grace_count: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -98,6 +101,7 @@ pub struct AppSettings {
     pub floating_y: i32,
     pub whitelist_counts_for_break: bool,
     pub blacklist_warning_enabled: bool,
+    pub smart_flow_protection: bool,
     pub onboarding_completed: bool,
     pub locale: String,
     pub redact_keywords: Vec<String>,
@@ -117,6 +121,7 @@ pub struct SettingsPatch {
     pub floating_y: Option<i32>,
     pub whitelist_counts_for_break: Option<bool>,
     pub blacklist_warning_enabled: Option<bool>,
+    pub smart_flow_protection: Option<bool>,
     pub onboarding_completed: Option<bool>,
     pub locale: Option<String>,
     pub redact_keywords: Option<Vec<String>>,
@@ -231,4 +236,26 @@ pub struct RuntimeInfo {
     pub version: String,
     pub is_msix: bool,
     pub autostart_enabled: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SmartSuggestion {
+    pub pattern: String,
+    pub match_type: String,
+    pub suggested_category: AppCategory,
+    pub duration_sec: u64,
+    pub reason_key: String,
+    pub confidence_pct: u8,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SmartInsights {
+    pub best_focus_window: Option<String>,
+    pub distraction_peak_window: Option<String>,
+    pub recommended_session_min: u32,
+    pub recommended_rest_min: u32,
+    pub avg_focus_pct: u8,
+    pub peak_focus_pct: u8,
+    pub advice_code: String,
+    pub suggestions: Vec<SmartSuggestion>,
 }

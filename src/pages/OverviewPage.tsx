@@ -6,7 +6,14 @@ import { FocusRadarChart } from '../components/charts/FocusRadarChart';
 import { Timeline24hChart } from '../components/charts/Timeline24hChart';
 import { ViolationSpikeChart } from '../components/charts/ViolationSpikeChart';
 import { useI18n } from '../i18n/translations';
-import type { AppCategory, AppSettings, LiveState, OverviewStats, TodoItem } from '../types/models';
+import type {
+  AppCategory,
+  AppSettings,
+  LiveState,
+  OverviewStats,
+  SmartInsights,
+  TodoItem,
+} from '../types/models';
 import { categoryColor, formatClockMMSS, formatDurationShort } from '../utils/formatters';
 
 interface OverviewPageProps {
@@ -14,6 +21,7 @@ interface OverviewPageProps {
   stats: OverviewStats | null;
   settings: AppSettings | null;
   todos: TodoItem[];
+  smartInsights?: SmartInsights | null;
   onToggleTodo: (id: number) => void;
   onDeleteTodo: (id: number) => void;
   onAddTodo: (content: string) => Promise<void>;
@@ -32,6 +40,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
   stats,
   settings,
   todos,
+  smartInsights,
   onToggleTodo,
   onDeleteTodo,
   onAddTodo,
@@ -42,6 +51,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
   const { t } = useI18n();
   const [listMode, setListMode] = useState<'windows' | 'apps'>('windows');
   const [todoDraft, setTodoDraft] = useState('');
+  const [dismissedPatterns, setDismissedPatterns] = useState<string[]>([]);
   const sessionElapsedMin = Math.floor(live.session_elapsed_sec / 60);
   const sessionLimitMin = Math.max(1, Math.floor(live.session_limit_sec / 60));
   const sessionPct = Math.min(100, Math.round((live.session_elapsed_sec / Math.max(1, live.session_limit_sec)) * 100));
@@ -56,9 +66,21 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
   const speechText =
     live.mode === 'resting'
       ? t.speechResting
+      : live.smart_grace_active
+      ? t.speechSmartGrace(live.smart_grace_reason)
+      : live.active_category === 'black'
+      ? t.speechBlackActive
+      : dailyPct >= 85
+      ? t.speechNearDailyLimit
       : live.today_violations >= 3
       ? t.speechViolations(live.today_violations)
+      : live.active_category === 'white' && live.session_elapsed_sec >= 900
+      ? t.speechHighFocus
       : t.speechSteady;
+
+  const activeSuggestions = (smartInsights?.suggestions ?? []).filter(
+    (s) => !dismissedPatterns.includes(s.pattern),
+  );
 
   return (
     <div className="pop-in grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -388,6 +410,67 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
           )}
         </div>
       </div>
+
+      {/* Smart Assistant Suggestions Strip */}
+      {activeSuggestions.length > 0 && (
+        <div className="lg:col-span-12 rounded-[24px] px-5 py-3.5 bg-white bento-shadow border border-indigo-100 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#2DD4BF]" />
+              <span className="text-xs font-extrabold text-[#151D2E]">
+                {t.smartAssistantTitle}
+              </span>
+            </div>
+            {smartInsights?.best_focus_window && (
+              <span className="text-[11px] font-bold text-slate-400 tabular-nums">
+                {t.bestFocusWindowLabel}: {smartInsights.best_focus_window}
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {activeSuggestions.slice(0, 2).map((s) => (
+              <div
+                key={`${s.match_type}-${s.pattern}`}
+                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#F3F6FB]"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-extrabold text-[#151D2E] truncate">
+                      {s.pattern}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white text-slate-500">
+                      {t.smartReasonLabel(s.reason_key)}
+                    </span>
+                  </div>
+                  <div className="text-[11px] font-bold text-slate-400 tabular-nums">
+                    {formatDurationShort(s.duration_sec)} · {s.confidence_pct}%
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={() =>
+                      onQuickAddRule(s.pattern, s.match_type, s.suggested_category)
+                    }
+                    className={`px-3 py-1 rounded-full text-[11px] font-extrabold cursor-pointer ${
+                      s.suggested_category === 'white'
+                        ? 'bg-[#D1FAE5] text-[#065F46]'
+                        : 'bg-[#FFE4E6] text-[#9F1239]'
+                    }`}
+                  >
+                    {s.suggested_category === 'white' ? t.smartAcceptWhite : t.smartAcceptBlack}
+                  </button>
+                  <button
+                    onClick={() => setDismissedPatterns((prev) => [...prev, s.pattern])}
+                    className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    {t.smartDismissBtn}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Unfinished Todos Strip */}
       <div className="lg:col-span-12 rounded-[24px] px-5 py-3.5 bg-white bento-shadow border border-slate-100 space-y-2.5">

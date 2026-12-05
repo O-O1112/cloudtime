@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import App from '../src/App';
 import { OnboardingWizard } from '../src/components/OnboardingWizard';
+import { AnalyticsPage } from '../src/pages/AnalyticsPage';
 import { EveningReportPage } from '../src/pages/EveningReportPage';
 import { FullscreenAlertPage } from '../src/pages/FullscreenAlertPage';
 import { OverviewPage } from '../src/pages/OverviewPage';
@@ -38,6 +39,7 @@ describe('App view rendering smoke tests', () => {
           floating_y: 640,
           whitelist_counts_for_break: true,
           blacklist_warning_enabled: true,
+          smart_flow_protection: true,
           onboarding_completed: false,
           locale: 'zh-TW',
           redact_keywords: [],
@@ -79,6 +81,7 @@ describe('App view rendering smoke tests', () => {
           floating_y: 640,
           whitelist_counts_for_break: true,
           blacklist_warning_enabled: true,
+          smart_flow_protection: true,
           onboarding_completed: false,
           locale: 'en',
           redact_keywords: [],
@@ -117,6 +120,9 @@ describe('App view rendering smoke tests', () => {
           today_violations: 0,
           mascot_mood: 'alert',
           custom_dialogue: '時間到囉！',
+          smart_grace_active: false,
+          smart_grace_reason: '',
+          smart_grace_count: 0,
         }}
         settings={null}
         todos={[]}
@@ -156,6 +162,7 @@ describe('App view rendering smoke tests', () => {
           floating_y: 640,
           whitelist_counts_for_break: true,
           blacklist_warning_enabled: true,
+          smart_flow_protection: true,
           onboarding_completed: true,
           locale: 'zh-TW',
           redact_keywords: [],
@@ -191,12 +198,16 @@ describe('App view rendering smoke tests', () => {
     fireEvent.change(redactInput, { target: { value: 'metamask' } });
     fireEvent.keyDown(redactInput, { key: 'Enter' });
     expect(onUpdateSettings).toHaveBeenCalledWith({ redact_keywords: ['metamask'] });
+
+    fireEvent.click(screen.getByText('智慧心流緩衝：開'));
+    expect(onUpdateSettings).toHaveBeenCalledWith({ smart_flow_protection: false });
   });
 
   it('supports manual quick-note add and pause/rest controls on OverviewPage', () => {
     const onAddTodo = vi.fn().mockResolvedValue(undefined);
     const onTogglePause = vi.fn().mockResolvedValue(undefined);
     const onStartRest = vi.fn().mockResolvedValue(undefined);
+    const onQuickAddRule = vi.fn();
     const noop = vi.fn().mockResolvedValue(undefined);
 
     render(
@@ -216,18 +227,43 @@ describe('App view rendering smoke tests', () => {
           today_violations: 0,
           mascot_mood: 'normal',
           custom_dialogue: '時間到囉！',
+          smart_grace_active: false,
+          smart_grace_reason: '',
+          smart_grace_count: 0,
         }}
         stats={null}
         settings={null}
         todos={[]}
+        smartInsights={{
+          best_focus_window: '14:00-16:00',
+          distraction_peak_window: null,
+          recommended_session_min: 55,
+          recommended_rest_min: 10,
+          avg_focus_pct: 90,
+          peak_focus_pct: 95,
+          advice_code: 'extend_flow',
+          suggestions: [
+            {
+              pattern: 'Cursor.exe',
+              match_type: 'exe',
+              suggested_category: 'white',
+              duration_sec: 1800,
+              reason_key: 'dev_tool',
+              confidence_pct: 96,
+            },
+          ],
+        }}
         onToggleTodo={noop}
         onDeleteTodo={noop}
         onAddTodo={onAddTodo}
         onTogglePause={onTogglePause}
         onStartRest={onStartRest}
-        onQuickAddRule={noop}
+        onQuickAddRule={onQuickAddRule}
       />,
     );
+
+    fireEvent.click(screen.getByText('設白名單'));
+    expect(onQuickAddRule).toHaveBeenCalledWith('Cursor.exe', 'exe', 'white');
 
     fireEvent.click(screen.getByText('暫停 15m'));
     expect(onTogglePause).toHaveBeenCalledTimes(1);
@@ -264,7 +300,36 @@ describe('App view rendering smoke tests', () => {
       />,
     );
 
+    expect(screen.getByText(/今天專注比率與自律度都在高檔/)).toBeTruthy();
     fireEvent.click(screen.getByText('< 前一天'));
     expect(onSelectDate).toHaveBeenCalledWith('2026-12-03');
+  });
+
+  it('renders smart insights and one-click rhythm apply on AnalyticsPage', async () => {
+    const onApplyRhythm = vi.fn().mockResolvedValue(undefined);
+    render(
+      <AnalyticsPage
+        analytics={null}
+        smartInsights={{
+          best_focus_window: '14:00-16:00',
+          distraction_peak_window: '21:00-23:00',
+          recommended_session_min: 55,
+          recommended_rest_min: 10,
+          avg_focus_pct: 91,
+          peak_focus_pct: 96,
+          advice_code: 'extend_flow',
+          suggestions: [],
+        }}
+        rangeDays={7}
+        onChangeRange={vi.fn()}
+        onApplyRhythm={onApplyRhythm}
+      />,
+    );
+
+    expect(screen.getByText('14:00-16:00')).toBeTruthy();
+    expect(screen.getByText('21:00-23:00')).toBeTruthy();
+    fireEvent.click(screen.getByText('一鍵套用 55m / 10m'));
+    expect(await screen.findByText('已套用 55m 專注 / 10m 休息')).toBeTruthy();
+    expect(onApplyRhythm).toHaveBeenCalledWith(55, 10);
   });
 });

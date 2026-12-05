@@ -333,7 +333,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="text-[11px] font-semibold text-slate-400">{t.reportTimeHint}</div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
           <button
             onClick={() => onUpdateSettings({ floating_enabled: !settings.floating_enabled })}
             className={`py-2.5 px-2.5 rounded-2xl text-[11px] font-extrabold cursor-pointer transition ${
@@ -371,6 +371,21 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             }`}
           >
             {t.toggleWhiteBreak(settings.whitelist_counts_for_break)}
+          </button>
+
+          <button
+            onClick={() =>
+              onUpdateSettings({
+                smart_flow_protection: !settings.smart_flow_protection,
+              })
+            }
+            className={`py-2.5 px-2.5 rounded-2xl text-[11px] font-extrabold cursor-pointer transition ${
+              settings.smart_flow_protection
+                ? 'bg-[#2DD4BF] text-[#0F172A]'
+                : 'bg-[#1E293B] text-slate-300'
+            }`}
+          >
+            {t.toggleSmartFlow(settings.smart_flow_protection)}
           </button>
         </div>
         <p className="text-[11px] font-semibold text-slate-400 leading-relaxed px-1">

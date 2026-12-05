@@ -24,6 +24,8 @@ export const FloatingMascotPage: React.FC<FloatingMascotPageProps> = ({
       ? t.floatingRest(formatClockMMSS(live.rest_remaining_sec))
       : live.mode === 'paused'
       ? t.floatingPaused
+      : live.smart_grace_active
+      ? `+5m ${formatClockMMSS(remainingSession)}`
       : formatClockMMSS(remainingSession);
 
   return (
@@ -44,7 +46,7 @@ export const FloatingMascotPage: React.FC<FloatingMascotPageProps> = ({
 
       <div
         className={`mt-1 px-3 py-1 rounded-full text-xs font-extrabold shadow-lg flex items-center gap-1.5 transition-all duration-200 ${
-          hovered || live.active_category === 'black' || live.mode === 'resting'
+          hovered || live.active_category === 'black' || live.mode === 'resting' || live.smart_grace_active
             ? 'opacity-100 translate-y-0'
             : 'opacity-0 -translate-y-1 pointer-events-none'
         }`}

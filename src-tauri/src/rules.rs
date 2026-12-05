@@ -37,6 +37,18 @@ pub fn classify_window(app_name: &str, window_title: &str, rules: &[RuleItem]) -
     AppCategory::Gray
 }
 
+pub fn detect_meeting_context(app_name: &str, window_title: &str) -> bool {
+    let app_l = app_name.to_lowercase();
+    let title_l = window_title.to_lowercase();
+    matches!(
+        app_l.as_str(),
+        "zoom.exe" | "teams.exe" | "ms-teams.exe" | "ciscowebexstart.exe" | "webex.exe"
+    ) || title_l.contains("google meet")
+        || title_l.contains("zoom meeting")
+        || title_l.contains("microsoft teams")
+        || title_l.contains("webex meeting")
+}
+
 #[derive(Debug, Clone)]
 pub enum EngineAction {
     None,
@@ -68,6 +80,10 @@ pub struct TrackerEngine {
     pub blacklist_warning_active: bool,
     pub last_blacklist_warn_key: Option<String>,
     pub blacklist_warn_cooldown_sec: u64,
+    pub smart_grace_count: u32,
+    pub smart_grace_bonus_sec: u64,
+    pub smart_grace_reason: String,
+    pub cycle_had_violation: bool,
 }
 
 impl TrackerEngine {
@@ -98,6 +114,10 @@ impl TrackerEngine {
             blacklist_warning_active: false,
             last_blacklist_warn_key: None,
             blacklist_warn_cooldown_sec: 0,
+            smart_grace_count: 0,
+            smart_grace_bonus_sec: 0,
+            smart_grace_reason: String::new(),
+            cycle_had_violation: false,
         }
     }
 
@@ -113,6 +133,10 @@ impl TrackerEngine {
         self.blacklist_warning_active = false;
         self.last_blacklist_warn_key = None;
         self.blacklist_warn_cooldown_sec = 0;
+        self.smart_grace_count = 0;
+        self.smart_grace_bonus_sec = 0;
+        self.smart_grace_reason.clear();
+        self.cycle_had_violation = false;
         if self.mode == TrackerMode::Snoozing {
             self.mode = TrackerMode::Tracking;
             self.snooze_remaining_sec = 0;
@@ -165,6 +189,10 @@ impl TrackerEngine {
                 if self.rest_remaining_sec <= step_sec {
                     self.rest_remaining_sec = 0;
                     self.session_elapsed_sec = 0;
+                    self.smart_grace_count = 0;
+                    self.smart_grace_bonus_sec = 0;
+                    self.smart_grace_reason.clear();
+                    self.cycle_had_violation = false;
                     self.post_violation_active = false;
                     self.active_violation_id = None;
                     self.mode = TrackerMode::Tracking;
@@ -203,6 +231,7 @@ impl TrackerEngine {
         self.daily_used_sec += step_sec;
         if category == AppCategory::Black {
             self.blacklist_used_sec += step_sec;
+            self.cycle_had_violation = true;
         }
         if !self.blacklist_warning_active {
             self.blacklist_warn_cooldown_sec =
@@ -238,9 +267,29 @@ impl TrackerEngine {
         }
 
         let session_limit = (settings.session_min as u64).max(1) * 60;
+        let effective_session_limit = session_limit + self.smart_grace_bonus_sec;
         let daily_limit = (settings.daily_limit_min as u64).max(1) * 60;
 
-        if self.session_elapsed_sec >= session_limit
+        if self.session_elapsed_sec >= effective_session_limit
+            && (!self.daily_limit_alerted && self.daily_used_sec < daily_limit)
+            && settings.smart_flow_protection
+            && self.smart_grace_count < 2
+        {
+            if detect_meeting_context(app_name, window_title) {
+                self.smart_grace_count += 1;
+                self.smart_grace_bonus_sec += 300;
+                self.smart_grace_reason = "meeting".to_string();
+                return actions;
+            }
+            if category == AppCategory::White && !self.cycle_had_violation {
+                self.smart_grace_count += 1;
+                self.smart_grace_bonus_sec += 300;
+                self.smart_grace_reason = "deep_flow".to_string();
+                return actions;
+            }
+        }
+
+        if self.session_elapsed_sec >= effective_session_limit
             || (!self.daily_limit_alerted && self.daily_used_sec >= daily_limit)
         {
             if self.daily_used_sec >= daily_limit {
@@ -281,6 +330,10 @@ impl TrackerEngine {
         self.rest_remaining_sec = (rest_min as u64).max(1) * 60;
         self.post_violation_active = false;
         self.active_violation_id = None;
+        self.smart_grace_count = 0;
+        self.smart_grace_bonus_sec = 0;
+        self.smart_grace_reason.clear();
+        self.cycle_had_violation = false;
     }
 
     pub fn end_rest_early(&mut self, violation_id: i64) {
@@ -289,6 +342,10 @@ impl TrackerEngine {
         self.today_violations += 1;
         self.active_violation_id = Some(violation_id);
         self.post_violation_active = true;
+        self.smart_grace_count = 0;
+        self.smart_grace_bonus_sec = 0;
+        self.smart_grace_reason.clear();
+        self.cycle_had_violation = true;
         self.mode = TrackerMode::Tracking;
     }
 
@@ -296,6 +353,10 @@ impl TrackerEngine {
         self.today_violations += 1;
         self.active_violation_id = Some(violation_id);
         self.post_violation_active = true;
+        self.smart_grace_count = 0;
+        self.smart_grace_bonus_sec = 0;
+        self.smart_grace_reason.clear();
+        self.cycle_had_violation = true;
         self.mode = TrackerMode::Snoozing;
         self.snooze_remaining_sec = (snooze_min as u64).max(1) * 60;
     }
@@ -326,7 +387,7 @@ impl TrackerEngine {
             active_title: self.active_title.clone(),
             active_category: self.active_category,
             session_elapsed_sec: self.session_elapsed_sec,
-            session_limit_sec: (settings.session_min as u64).max(1) * 60,
+            session_limit_sec: (settings.session_min as u64).max(1) * 60 + self.smart_grace_bonus_sec,
             rest_remaining_sec: self.rest_remaining_sec,
             pause_remaining_sec: self.pause_remaining_sec,
             daily_used_sec: self.daily_used_sec,
@@ -335,6 +396,9 @@ impl TrackerEngine {
             today_violations: self.today_violations,
             mascot_mood,
             custom_dialogue: settings.custom_dialogue.clone(),
+            smart_grace_active: self.smart_grace_bonus_sec > 0,
+            smart_grace_reason: self.smart_grace_reason.clone(),
+            smart_grace_count: self.smart_grace_count,
         }
     }
 }
@@ -360,6 +424,7 @@ mod tests {
             floating_y: 100,
             whitelist_counts_for_break: true,
             blacklist_warning_enabled: true,
+            smart_flow_protection: false,
             onboarding_completed: true,
             locale: "zh-TW".to_string(),
             redact_keywords: vec![],
@@ -530,5 +595,32 @@ mod tests {
         assert_eq!(engine.session_elapsed_sec, 59);
         assert_eq!(engine.daily_used_sec, 0);
         assert_eq!(engine.mode, TrackerMode::Tracking);
+    }
+
+    #[test]
+    fn test_smart_flow_and_meeting_protection_defers_max_twice() {
+        let mut settings = sample_settings();
+        settings.smart_flow_protection = true;
+        settings.session_min = 1; // 60 sec
+        let mut engine = TrackerEngine::new("2026-12-01".to_string(), 0, 0, 0);
+
+        // 1st threshold reached during deep whitelist work -> defer +300s
+        let a1 = engine.step_tick(60, "Code.exe", "main.rs", AppCategory::White, 0, &settings, "14:00");
+        assert!(a1.is_empty());
+        assert_eq!(engine.smart_grace_count, 1);
+        assert_eq!(engine.smart_grace_bonus_sec, 300);
+        assert_eq!(engine.smart_grace_reason, "deep_flow");
+
+        // 2nd threshold reached during Zoom meeting -> defer another +300s
+        let a2 = engine.step_tick(300, "Zoom.exe", "Sprint Sync", AppCategory::Gray, 0, &settings, "14:05");
+        assert!(a2.is_empty());
+        assert_eq!(engine.smart_grace_count, 2);
+        assert_eq!(engine.smart_grace_bonus_sec, 600);
+        assert_eq!(engine.smart_grace_reason, "meeting");
+
+        // 3rd threshold reached -> max cap hit, now shows alert overlay
+        let a3 = engine.step_tick(300, "Code.exe", "main.rs", AppCategory::White, 0, &settings, "14:10");
+        assert!(matches!(a3.as_slice(), [EngineAction::ShowAlertOverlay]));
+        assert_eq!(engine.mode, TrackerMode::Alerting);
     }
 }

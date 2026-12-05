@@ -29,6 +29,7 @@
 - **Multi-Monitor Fullscreen Guard & Quick Notes**: Covers every monitor during breaks and time-up alerts while keeping focus on a quick-note todo input. Dismissing early via `Dismiss +1`, `End Rest +1`, `ESC`, or `ALT+F4` increments today's violation count and tracks post-violation extra usage.
 - **Instant Blacklist Launch Warning**: Fullscreen warning upon launching blacklisted apps/titles with cooldown protection and accurate trigger-app attribution.
 - **Deep Analytics & Evening Scorecard**: 24H timeline, 7x24 heatmap, 5-axis focus radar, app treemap, per-window drilldown, and daily S / A+ / B / C cards with one-click clipboard copy & PNG export.
+- **100% Local Smart Engine**: Automatic `+5 min` smart flow & video-call buffer (`smart_flow_protection`), one-click gray-app whitelist/blacklist suggestions, 7x24 golden-hour & session-rhythm recommendations, and context-aware mascot dialogue.
 - **Store-Ready & Data Portability**: Supports Windows autostart (`tauri-plugin-autostart` for NSIS, `StartupTask` declaration for Microsoft Store MSIX), one-click JSON export, and full local data clear.
 
 ## Download & Install

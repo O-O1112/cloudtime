@@ -14,6 +14,57 @@ const zhTW = {
   speechResting: '「休息中…」',
   speechViolations: (n: number) => `「違規 ${n} 次」`,
   speechSteady: '「穩！」',
+  speechSmartGrace: (reason: string): string =>
+    reason === 'meeting' ? '「會議中，已自動順延 5m」' : '「心流專注中，順延 5m」',
+  speechNearDailyLimit: '「今日額度快滿了，準備收尾吧」',
+  speechBlackActive: '「正打開分心程式喔」',
+  speechHighFocus: '「專注狀態極佳，繼續保持！」',
+  smartAssistantTitle: '本機智慧助理',
+  smartSuggestionEmpty: '目前規則完整，尚無待分類軟體建議',
+  smartAcceptWhite: '設白名單',
+  smartAcceptBlack: '設黑名單',
+  smartDismissBtn: '略過',
+  smartReasonLabel: (key: string): string => {
+    switch (key) {
+      case 'dev_tool':
+        return '開發工具';
+      case 'docs_work':
+        return '文件與知識';
+      case 'meeting':
+        return '視訊會議';
+      case 'video_stream':
+        return '影音串流';
+      case 'gaming':
+        return '遊戲平台';
+      case 'social_chat':
+        return '社群動態';
+      default:
+        return '智慧辨識';
+    }
+  },
+  smartInsightsTitle: '作息黃金時段與節奏建議',
+  bestFocusWindowLabel: '黃金專注時段',
+  distractionPeakLabel: '最易分心高峰',
+  recommendedCycleLabel: '建議專注／休息',
+  applyCycleBtn: (s: number, r: number) => `一鍵套用 ${s}m / ${r}m`,
+  appliedCycleNotice: (s: number, r: number) => `已套用 ${s}m 專注 / ${r}m 休息`,
+  adviceMessage: (code: string, best: string | null, peak: string | null) => {
+    switch (code) {
+      case 'extend_flow':
+        return `近 7 日專注表現穩定${best ? `（黃金時段 ${best}）` : ''}，可拉長單次專注減少打斷。`;
+      case 'shorten_focus':
+        return `近期違規或中斷較多${peak ? `（高峰 ${peak}）` : ''}，建議縮短週期為 25m 並定時換氣。`;
+      case 'guard_peak':
+        return `留意 ${peak ?? '晚間'} 分心高峰，建議打開黑名單即時警告與智慧心流保護。`;
+      default:
+        return '目前專注節奏均衡，維持現有規劃即可。';
+    }
+  },
+  coachSummaryTitle: '本機教練今日評語',
+  coachGood: '今天專注比率與自律度都在高檔，明天同一時段可繼續維持節奏。',
+  coachWarn: '今日分心次數較多，建議將常駐的娛樂視窗加入黑名單並縮短單次週期。',
+  coachBalanced: '今日整體表現平穩，睡前把明日最重要的 1 件事寫進小記吧。',
+  toggleSmartFlow: (on: boolean) => `智慧心流緩衝：${on ? '開' : '關'}`,
   focusRadar: '專注雷達',
   switchesPerHr: (n: number | string) => `${n} 次/hr`,
   violation: '違規',
@@ -183,6 +234,57 @@ const en: typeof zhTW = {
   speechResting: '"Resting..."',
   speechViolations: (n: number) => `"${n} Violation${n === 1 ? '' : 's'}"`,
   speechSteady: '"Steady!"',
+  speechSmartGrace: (reason: string): string =>
+    reason === 'meeting' ? '"Meeting detected (+5m)"' : '"In deep flow (+5m)"',
+  speechNearDailyLimit: '"Nearing daily limit — wrap up"',
+  speechBlackActive: '"Distracting app open"',
+  speechHighFocus: '"Great focus streak!"',
+  smartAssistantTitle: 'Local Smart Assistant',
+  smartSuggestionEmpty: 'Rules look clean — no unclassified suggestions right now',
+  smartAcceptWhite: 'Whitelist',
+  smartAcceptBlack: 'Blacklist',
+  smartDismissBtn: 'Ignore',
+  smartReasonLabel: (key: string): string => {
+    switch (key) {
+      case 'dev_tool':
+        return 'Dev Tool';
+      case 'docs_work':
+        return 'Docs & Notes';
+      case 'meeting':
+        return 'Meeting';
+      case 'video_stream':
+        return 'Streaming';
+      case 'gaming':
+        return 'Gaming';
+      case 'social_chat':
+        return 'Social';
+      default:
+        return 'Detected';
+    }
+  },
+  smartInsightsTitle: 'Peak Focus & Rhythm Advice',
+  bestFocusWindowLabel: 'Best Focus Window',
+  distractionPeakLabel: 'Distraction Peak',
+  recommendedCycleLabel: 'Suggested Rhythm',
+  applyCycleBtn: (s: number, r: number) => `Apply ${s}m / ${r}m`,
+  appliedCycleNotice: (s: number, r: number) => `Applied ${s}m focus / ${r}m break`,
+  adviceMessage: (code: string, best: string | null, peak: string | null) => {
+    switch (code) {
+      case 'extend_flow':
+        return `Strong 7D consistency${best ? ` (${best})` : ''} — try longer sessions for uninterrupted flow.`;
+      case 'shorten_focus':
+        return `Frequent interruptions${peak ? ` around ${peak}` : ''} — try shorter 25m sprints with brisk breaks.`;
+      case 'guard_peak':
+        return `Watch ${peak ?? 'peak hours'} — enable blacklist warning and smart flow buffer.`;
+      default:
+        return 'Current focus cadence looks well balanced.';
+    }
+  },
+  coachSummaryTitle: 'Local Coach Summary',
+  coachGood: 'High focus and restraint today — keep the same core hours tomorrow.',
+  coachWarn: 'Several distractions today — add repeat triggers to Blacklist and shorten session blocks.',
+  coachBalanced: 'Solid balanced day — add tomorrow’s top priority into Quick Notes before logging off.',
+  toggleSmartFlow: (on: boolean) => `Smart Flow Buffer: ${on ? 'On' : 'Off'}`,
   focusRadar: 'Focus Radar',
   switchesPerHr: (n: number | string) => `${n}/hr`,
   violation: 'Violations',

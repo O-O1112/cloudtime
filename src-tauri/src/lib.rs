@@ -5,6 +5,7 @@ pub mod monitor;
 pub mod overlay;
 pub mod rules;
 pub mod security;
+pub mod smart;
 pub mod state;
 pub mod tray;
 
@@ -228,6 +229,7 @@ pub fn run() {
             commands::get_runtime_info,
             commands::set_autostart_enabled,
             commands::export_user_data,
+            commands::get_smart_insights,
             commands::overlay_ready
         ])
         .run(tauri::generate_context!())

@@ -48,6 +48,7 @@ const mockSettings: AppSettings = {
   floating_y: 640,
   whitelist_counts_for_break: true,
   blacklist_warning_enabled: true,
+  smart_flow_protection: true,
   onboarding_completed: true,
   locale: isPreviewEn ? 'en' : 'zh-TW',
   redact_keywords: ['1password', 'bitwarden', 'keepass', 'inprivate', '無痕', '銀行'],
@@ -68,6 +69,9 @@ let mockLive: LiveState = {
   today_violations: 2,
   mascot_mood: 'normal',
   custom_dialogue: mockSettings.custom_dialogue,
+  smart_grace_active: false,
+  smart_grace_reason: '',
+  smart_grace_count: 0,
 };
 
 let mockRules: RuleItem[] = [
@@ -366,6 +370,37 @@ export const tauriApi = {
 
   async notifyOverlayReady(label: string): Promise<void> {
     if (isTauriRuntime()) return invoke('overlay_ready', { label });
+  },
+
+  async getSmartInsights(rangeDays = 7) {
+    if (isTauriRuntime()) return invoke<import('../types/models').SmartInsights>('get_smart_insights', { rangeDays });
+    return {
+      best_focus_window: '14:00-16:00',
+      distraction_peak_window: '21:00-23:00',
+      recommended_session_min: 55,
+      recommended_rest_min: 10,
+      avg_focus_pct: 89,
+      peak_focus_pct: 95,
+      advice_code: 'extend_flow' as const,
+      suggestions: [
+        {
+          pattern: 'Cursor.exe',
+          match_type: 'exe' as const,
+          suggested_category: 'white' as const,
+          duration_sec: 2520,
+          reason_key: 'dev_tool',
+          confidence_pct: 96,
+        },
+        {
+          pattern: 'Bilibili',
+          match_type: 'title' as const,
+          suggested_category: 'black' as const,
+          duration_sec: 1140,
+          reason_key: 'video_stream',
+          confidence_pct: 94,
+        },
+      ],
+    };
   },
 
   async onTick(cb: (state: LiveState) => void): Promise<UnlistenFn> {

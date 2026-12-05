@@ -1,6 +1,6 @@
 use crate::models::{
     AppCategory, AppSettings, DeepAnalytics, DrilldownItem, EveningReport, LiveState, OverviewStats,
-    RuleItem, RuntimeInfo, SettingsPatch, TodoItem,
+    RuleItem, RuntimeInfo, SettingsPatch, SmartInsights, TodoItem,
 };
 use crate::overlay::{
     close_blacklist_warning, ensure_floating_mascot, handle_dismiss_alert,
@@ -400,6 +400,15 @@ pub fn export_user_data(state: State<'_, AppState>) -> Result<String, String> {
     let out_path = base_dir.join(filename);
     std::fs::write(&out_path, json.as_bytes()).map_err(|e| e.to_string())?;
     Ok(out_path.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+pub fn get_smart_insights(
+    range_days: Option<u32>,
+    state: State<'_, AppState>,
+) -> Result<SmartInsights, String> {
+    let db = state.db.lock().unwrap();
+    db.get_smart_insights(range_days.unwrap_or(7))
 }
 
 #[tauri::command]

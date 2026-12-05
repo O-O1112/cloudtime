@@ -22,6 +22,7 @@ import type {
   RuleItem,
   RuntimeInfo,
   SettingsPatch,
+  SmartInsights,
   TodoItem,
 } from './types/models';
 
@@ -82,10 +83,14 @@ export const App: React.FC = () => {
     today_violations: 0,
     mascot_mood: 'normal',
     custom_dialogue: '時間到囉！起來喝水吧～',
+    smart_grace_active: false,
+    smart_grace_reason: '',
+    smart_grace_count: 0,
   });
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [stats, setStats] = useState<OverviewStats | null>(null);
   const [analytics, setAnalytics] = useState<DeepAnalytics | null>(null);
+  const [smartInsights, setSmartInsights] = useState<SmartInsights | null>(null);
   const [report, setReport] = useState<EveningReport | null>(null);
   const [rules, setRules] = useState<RuleItem[]>([]);
   const [todos, setTodos] = useState<TodoItem[]>([]);
@@ -114,16 +119,18 @@ export const App: React.FC = () => {
         tauriApi.getOverviewStats().then(setStats).catch(() => {});
       }
       if (view === 'main') {
-        const [rulesRes, analyticsRes, reportRes, runtimeRes] = await Promise.allSettled([
+        const [rulesRes, analyticsRes, reportRes, runtimeRes, smartRes] = await Promise.allSettled([
           tauriApi.listRules(),
           tauriApi.getDeepAnalytics(rangeDays),
           tauriApi.getEveningReport(reportDate || undefined),
           tauriApi.getRuntimeInfo(),
+          tauriApi.getSmartInsights(rangeDays),
         ]);
         if (rulesRes.status === 'fulfilled') setRules(rulesRes.value);
         if (analyticsRes.status === 'fulfilled') setAnalytics(analyticsRes.value);
         if (reportRes.status === 'fulfilled') setReport(reportRes.value);
         if (runtimeRes.status === 'fulfilled') setRuntimeInfo(runtimeRes.value);
+        if (smartRes.status === 'fulfilled') setSmartInsights(smartRes.value);
       }
       if (view === 'report') {
         tauriApi.getEveningReport(reportDate || undefined).then(setReport).catch(() => {});
@@ -392,6 +399,7 @@ export const App: React.FC = () => {
               stats={stats}
               settings={settings}
               todos={todos}
+              smartInsights={smartInsights}
               onToggleTodo={handleToggleTodo}
               onDeleteTodo={handleDeleteTodo}
               onAddTodo={(c) => handleAddTodo(c, 'manual')}
@@ -402,6 +410,7 @@ export const App: React.FC = () => {
               onQuickAddRule={async (pattern, matchType, category) => {
                 await handleAddRule(pattern, matchType, category);
                 setStats(await tauriApi.getOverviewStats());
+                tauriApi.getSmartInsights(rangeDays).then(setSmartInsights).catch(() => {});
               }}
             />
           )}
@@ -409,8 +418,14 @@ export const App: React.FC = () => {
           {tab === 'analytics' && (
             <AnalyticsPage
               analytics={analytics}
+              smartInsights={smartInsights}
+              settings={settings}
               rangeDays={rangeDays}
               onChangeRange={setRangeDays}
+              onApplyRhythm={async (sessionMin, restMin) => {
+                await handleUpdateSettings({ session_min: sessionMin, rest_min: restMin });
+                tauriApi.getSmartInsights(rangeDays).then(setSmartInsights).catch(() => {});
+              }}
             />
           )}
 

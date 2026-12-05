@@ -26,6 +26,9 @@ export interface LiveState {
   today_violations: number;
   mascot_mood: MascotMood;
   custom_dialogue: string;
+  smart_grace_active: boolean;
+  smart_grace_reason: string;
+  smart_grace_count: number;
 }
 
 export interface RuleItem {
@@ -59,6 +62,7 @@ export interface AppSettings {
   floating_y: number;
   whitelist_counts_for_break: boolean;
   blacklist_warning_enabled: boolean;
+  smart_flow_protection: boolean;
   onboarding_completed: boolean;
   locale: Locale;
   redact_keywords: string[];
@@ -164,4 +168,24 @@ export interface RuntimeInfo {
   version: string;
   is_msix: boolean;
   autostart_enabled: boolean;
+}
+
+export interface SmartSuggestion {
+  pattern: string;
+  match_type: 'exe' | 'title';
+  suggested_category: AppCategory;
+  duration_sec: number;
+  reason_key: string;
+  confidence_pct: number;
+}
+
+export interface SmartInsights {
+  best_focus_window: string | null;
+  distraction_peak_window: string | null;
+  recommended_session_min: number;
+  recommended_rest_min: number;
+  avg_focus_pct: number;
+  peak_focus_pct: number;
+  advice_code: 'extend_flow' | 'shorten_focus' | 'guard_peak' | 'steady';
+  suggestions: SmartSuggestion[];
 }
