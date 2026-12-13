@@ -35,6 +35,7 @@ describe('App view rendering smoke tests', () => {
           custom_dialogue: '時間到囉！',
           custom_mascot_data_url: null,
           floating_enabled: true,
+          floating_behavior: 'passthrough',
           floating_x: 1220,
           floating_y: 640,
           whitelist_counts_for_break: true,
@@ -77,6 +78,7 @@ describe('App view rendering smoke tests', () => {
           custom_dialogue: 'Time for a break!',
           custom_mascot_data_url: null,
           floating_enabled: true,
+          floating_behavior: 'passthrough',
           floating_x: 1220,
           floating_y: 640,
           whitelist_counts_for_break: true,
@@ -158,6 +160,7 @@ describe('App view rendering smoke tests', () => {
           custom_dialogue: '時間到囉！',
           custom_mascot_data_url: null,
           floating_enabled: true,
+          floating_behavior: 'passthrough',
           floating_x: 1220,
           floating_y: 640,
           whitelist_counts_for_break: true,
@@ -168,7 +171,7 @@ describe('App view rendering smoke tests', () => {
           redact_keywords: [],
         }}
         rules={[]}
-        runtimeInfo={{ version: '0.1.2', is_msix: false, autostart_enabled: false }}
+        runtimeInfo={{ version: '0.2.0', is_msix: false, autostart_enabled: false }}
         onUpdateSettings={onUpdateSettings}
         onAddRule={noop}
         onDeleteRule={noop}
@@ -201,6 +204,9 @@ describe('App view rendering smoke tests', () => {
 
     fireEvent.click(screen.getByText('智慧心流緩衝：開'));
     expect(onUpdateSettings).toHaveBeenCalledWith({ smart_flow_protection: false });
+
+    fireEvent.click(screen.getByText('智慧閃身'));
+    expect(onUpdateSettings).toHaveBeenCalledWith({ floating_behavior: 'dodge' });
   });
 
   it('supports manual quick-note add and pause/rest controls on OverviewPage', () => {
@@ -331,5 +337,69 @@ describe('App view rendering smoke tests', () => {
     fireEvent.click(screen.getByText('一鍵套用 55m / 10m'));
     expect(await screen.findByText('已套用 55m 專注 / 10m 休息')).toBeTruthy();
     expect(onApplyRhythm).toHaveBeenCalledWith(55, 10);
+  });
+
+  it('supports rules JSON export/import and dynamic smart reason labels', async () => {
+    const onExportRules = vi.fn().mockResolvedValue('{"rules":[]}');
+    const onImportRules = vi.fn().mockResolvedValue({ imported: 2, skipped: 1 });
+    const noop = vi.fn().mockResolvedValue(undefined);
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-rules');
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      render(
+        <SettingsPage
+          settings={{
+            daily_limit_min: 360,
+            session_min: 45,
+            rest_min: 5,
+            snooze_min: 5,
+            idle_threshold_sec: 180,
+            report_time: '22:00',
+            last_report_date: '',
+            custom_dialogue: '時間到囉！',
+            custom_mascot_data_url: null,
+            floating_enabled: true,
+            floating_behavior: 'passthrough',
+            floating_x: 1220,
+            floating_y: 640,
+            whitelist_counts_for_break: true,
+            blacklist_warning_enabled: true,
+            smart_flow_protection: true,
+            onboarding_completed: true,
+            locale: 'zh-TW',
+            redact_keywords: [],
+          }}
+          rules={[]}
+          runtimeInfo={null}
+          onUpdateSettings={noop}
+          onAddRule={noop}
+          onDeleteRule={noop}
+          onUploadMascot={noop}
+          onClearMascot={noop}
+          onClearHistory={noop}
+          onReplayOnboarding={noop}
+          onToggleAutostart={noop}
+          onExportData={vi.fn().mockResolvedValue('backup.json')}
+          onExportRules={onExportRules}
+          onImportRules={onImportRules}
+        />,
+      );
+
+      fireEvent.click(screen.getByText('匯出規則'));
+      expect(await screen.findByText('已匯出規則 JSON（cloudtime-rules.json）')).toBeTruthy();
+      expect(onExportRules).toHaveBeenCalledTimes(1);
+
+      const fileInput = document.querySelector('input[type="file"][accept=".json,application/json"]') as HTMLInputElement;
+      const mockFile = { text: vi.fn().mockResolvedValue('{"rules":[]}') } as unknown as File;
+      fireEvent.change(fileInput, { target: { files: [mockFile] } });
+      expect(await screen.findByText('已匯入 2 筆新規則，略過 1 筆重複／無效項目')).toBeTruthy();
+      expect(onImportRules).toHaveBeenCalledWith('{"rules":[]}');
+    } finally {
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+    }
   });
 });

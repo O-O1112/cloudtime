@@ -11,7 +11,7 @@
   1. **視訊會議／通話保護**：前景程式或視窗標題含會議特徵（`zoom.exe`、`teams.exe`、`ms-teams.exe`、`meet.google.com`、`webex`、`discord` 語音等）。
   2. **高專注白名單心流**：前景為白名單工作程式且本次週期未曾觸發違規或黑名單。
 - 符合上述條件且目前週期緩衝次數 `< 2` 次時，自動給予 `+5 分鐘` 智慧緩衝並更新 `smart_grace_active = true` 與提示語，不突襲全螢幕鎖屏；緩衝耗盡後正常進入休息提醒。
-- [SettingsPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/SettingsPage.tsx) 新增「智慧心流與會議緩衝」開關按鈕。
+- [SettingsPage.tsx](../../src/pages/SettingsPage.tsx) 新增「智慧心流與會議緩衝」開關按鈕。
 
 ### B. 灰色軟體智慧分類推薦（`src-tauri/src/smart.rs`、`commands.rs`）
 - 新增純本機啟發式分類與洞察模組 `src-tauri/src/smart.rs`：
@@ -24,7 +24,7 @@
   - `distraction_peak_window`（最易分心高峰，如 `21:00–23:00`）
   - `recommended_session_min` 與 `recommended_rest_min`（依實測高專注穩定度動態建議 25／45／60 分鐘專注節奏）
   - `coach_summary`（本機生成的個人化簡評）
-- 於 [OverviewPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/OverviewPage.tsx) 加入「**智慧助理建議卡片**」，支援一鍵加入黑白名單推薦或一鍵略過；於 [AnalyticsPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/AnalyticsPage.tsx) 顯示黃金時段／分心高峰洞察與「**一鍵套用建議週期**」按鈕；於 [EveningReportPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/EveningReportPage.tsx) 加入本機智慧教練總結。
+- 於 [OverviewPage.tsx](../../src/pages/OverviewPage.tsx) 加入「**智慧助理建議卡片**」，支援一鍵加入黑白名單推薦或一鍵略過；於 [AnalyticsPage.tsx](../../src/pages/AnalyticsPage.tsx) 顯示黃金時段／分心高峰洞察與「**一鍵套用建議週期**」按鈕；於 [EveningReportPage.tsx](../../src/pages/EveningReportPage.tsx) 加入本機智慧教練總結。
 
 ### D. 小雲朵多情境感知對話（`src/pages/OverviewPage.tsx`、`src/pages/FloatingMascotPage.tsx`、`src/i18n/translations.ts`）
 - 擴充 `OverviewPage` 與 `FloatingMascotPage` 的氣泡對話，依序反映：心流緩衝延後中、接近每日額度（>= 85%）、連續專注表現、當前灰色程式提醒或違規提醒。

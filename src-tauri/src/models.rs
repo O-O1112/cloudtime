@@ -97,6 +97,7 @@ pub struct AppSettings {
     pub custom_dialogue: String,
     pub custom_mascot_data_url: Option<String>,
     pub floating_enabled: bool,
+    pub floating_behavior: String,
     pub floating_x: i32,
     pub floating_y: i32,
     pub whitelist_counts_for_break: bool,
@@ -117,6 +118,7 @@ pub struct SettingsPatch {
     pub report_time: Option<String>,
     pub custom_dialogue: Option<String>,
     pub floating_enabled: Option<bool>,
+    pub floating_behavior: Option<String>,
     pub floating_x: Option<i32>,
     pub floating_y: Option<i32>,
     pub whitelist_counts_for_break: Option<bool>,
@@ -258,4 +260,10 @@ pub struct SmartInsights {
     pub peak_focus_pct: u8,
     pub advice_code: String,
     pub suggestions: Vec<SmartSuggestion>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RuleImportSummary {
+    pub imported: usize,
+    pub skipped: usize,
 }

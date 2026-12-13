@@ -1,5 +1,6 @@
 export type AppCategory = 'white' | 'black' | 'gray';
 export type Locale = 'zh-TW' | 'en';
+export type FloatingBehavior = 'dodge' | 'passthrough' | 'fixed';
 
 export type TrackerMode =
   | 'tracking'
@@ -58,6 +59,7 @@ export interface AppSettings {
   custom_dialogue: string;
   custom_mascot_data_url: string | null;
   floating_enabled: boolean;
+  floating_behavior: FloatingBehavior;
   floating_x: number;
   floating_y: number;
   whitelist_counts_for_break: boolean;
@@ -188,4 +190,9 @@ export interface SmartInsights {
   peak_focus_pct: number;
   advice_code: 'extend_flow' | 'shorten_focus' | 'guard_peak' | 'steady';
   suggestions: SmartSuggestion[];
+}
+
+export interface RuleImportSummary {
+  imported: number;
+  skipped: number;
 }

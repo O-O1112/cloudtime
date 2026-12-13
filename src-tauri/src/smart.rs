@@ -168,14 +168,65 @@ fn is_already_covered(pattern: &str, existing_rules: &[RuleItem]) -> bool {
     })
 }
 
-/// Suggests rule classifications for unclassified Gray desktop usage rows `(app_name, window_title, category, duration_sec)`.
+/// Suggests rule classifications for unclassified Gray usage rows `(app_name, window_title, category, duration_sec)`.
 pub fn build_smart_suggestions(
     rows: &[(String, String, AppCategory, u64)],
     existing_rules: &[RuleItem],
 ) -> Vec<SmartSuggestion> {
+    let adapted: Vec<(String, String, AppCategory, u8, u64)> = rows
+        .iter()
+        .map(|(a, t, c, d)| (a.clone(), t.clone(), *c, 12u8, *d))
+        .collect();
+    build_smart_suggestions_inner(&adapted, existing_rules, false)
+}
+
+/// Combines known application signatures with behavioral time-of-day & bout scoring
+/// so unfamiliar tools or late-night distractions outside the static table are still detected.
+pub fn build_smart_suggestions_with_behavior(
+    rows: &[(String, String, AppCategory, u8, u64)],
+    existing_rules: &[RuleItem],
+) -> Vec<SmartSuggestion> {
+    build_smart_suggestions_inner(rows, existing_rules, true)
+}
+
+fn is_generic_shell_or_browser(app_l: &str) -> bool {
+    matches!(
+        app_l,
+        "chrome.exe"
+            | "msedge.exe"
+            | "firefox.exe"
+            | "brave.exe"
+            | "opera.exe"
+            | "arc.exe"
+            | "explorer.exe"
+            | "searchhost.exe"
+            | "shellexperiencehost.exe"
+            | "lockapp.exe"
+            | "cloudtime.exe"
+            | "desktop"
+            | "unknown"
+            | ""
+    )
+}
+
+fn build_smart_suggestions_inner(
+    rows: &[(String, String, AppCategory, u8, u64)],
+    existing_rules: &[RuleItem],
+    enable_behavioral: bool,
+) -> Vec<SmartSuggestion> {
     let mut grouped: HashMap<(String, String, AppCategory, String, u8), u64> = HashMap::new();
 
-    for (app, title, cat, dur) in rows {
+    #[derive(Default)]
+    struct UnknownStat {
+        display_name: String,
+        total_sec: u64,
+        work_hour_sec: u64,
+        late_hour_sec: u64,
+        bouts: u32,
+    }
+    let mut unknown_apps: HashMap<String, UnknownStat> = HashMap::new();
+
+    for (app, title, cat, hour, dur) in rows {
         if *cat != AppCategory::Gray || *dur == 0 {
             continue;
         }
@@ -191,6 +242,24 @@ pub fn build_smart_suggestions(
                 cand.confidence_pct,
             );
             *grouped.entry(key).or_insert(0) += *dur;
+            continue;
+        }
+
+        let app_l = app.trim().to_lowercase();
+        if is_generic_shell_or_browser(&app_l) || is_already_covered(app, existing_rules) {
+            continue;
+        }
+        let stat = unknown_apps.entry(app_l).or_default();
+        if stat.display_name.is_empty() {
+            stat.display_name = app.trim().to_string();
+        }
+        stat.total_sec += *dur;
+        stat.bouts += 1;
+        if (8..=18).contains(hour) {
+            stat.work_hour_sec += *dur;
+        }
+        if *hour >= 20 || *hour <= 3 {
+            stat.late_hour_sec += *dur;
         }
     }
 
@@ -206,6 +275,36 @@ pub fn build_smart_suggestions(
             confidence_pct,
         })
         .collect();
+
+    if enable_behavioral {
+        for (_, stat) in unknown_apps {
+            if stat.total_sec < 600 || stat.display_name.is_empty() {
+                continue;
+            }
+            let avg_bout = stat.total_sec / u64::from(stat.bouts.max(1));
+            if stat.work_hour_sec * 100 >= stat.total_sec * 70 && avg_bout >= 120 {
+                let conf = (68 + (stat.total_sec / 600).min(16)) as u8;
+                out.push(SmartSuggestion {
+                    pattern: stat.display_name,
+                    match_type: "exe".to_string(),
+                    suggested_category: AppCategory::White,
+                    duration_sec: stat.total_sec,
+                    reason_key: "dynamic_focus".to_string(),
+                    confidence_pct: conf.min(86),
+                });
+            } else if stat.late_hour_sec * 100 >= stat.total_sec * 65 {
+                let conf = (66 + (stat.total_sec / 600).min(15)) as u8;
+                out.push(SmartSuggestion {
+                    pattern: stat.display_name,
+                    match_type: "exe".to_string(),
+                    suggested_category: AppCategory::Black,
+                    duration_sec: stat.total_sec,
+                    reason_key: "dynamic_distraction".to_string(),
+                    confidence_pct: conf.min(84),
+                });
+            }
+        }
+    }
 
     out.sort_by(|a, b| {
         b.duration_sec
@@ -337,5 +436,27 @@ mod tests {
         assert_eq!(extend.recommended_session_min, 55);
         assert_eq!(extend.recommended_rest_min, 10);
         assert_eq!(extend.advice_code, "extend_flow");
+    }
+
+    #[test]
+    fn test_behavioral_discovery_detects_unknown_daytime_tool_and_late_night_app() {
+        let rows = vec![
+            ("Blender.exe".to_string(), "scene.blend".to_string(), AppCategory::Gray, 10u8, 900u64),
+            ("Blender.exe".to_string(), "render.blend".to_string(), AppCategory::Gray, 14u8, 700u64),
+            ("UnknownGame.exe".to_string(), "Play".to_string(), AppCategory::Gray, 22u8, 950u64),
+            ("chrome.exe".to_string(), "Random Docs".to_string(), AppCategory::Gray, 11u8, 2000u64),
+        ];
+
+        let sugg = build_smart_suggestions_with_behavior(&rows, &[]);
+        let blender = sugg.iter().find(|s| s.pattern == "Blender.exe").expect("should suggest Blender");
+        assert_eq!(blender.suggested_category, AppCategory::White);
+        assert_eq!(blender.reason_key, "dynamic_focus");
+
+        let late_app = sugg.iter().find(|s| s.pattern == "UnknownGame.exe").expect("should suggest late-night app");
+        assert_eq!(late_app.suggested_category, AppCategory::Black);
+        assert_eq!(late_app.reason_key, "dynamic_distraction");
+
+        // Browsers without distracting title are never auto-categorized by exe alone
+        assert!(sugg.iter().all(|s| s.pattern != "chrome.exe"));
     }
 }

@@ -29,7 +29,10 @@ pub fn sample_foreground(redact_keywords: &[String]) -> ForegroundSample {
     use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
     use std::path::Path;
-    use windows_sys::Win32::Foundation::{CloseHandle, BOOL, HWND, LPARAM};
+    use windows_sys::Win32::Foundation::{CloseHandle, BOOL, HWND, INVALID_HANDLE_VALUE, LPARAM};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+    };
     use windows_sys::Win32::System::SystemInformation::GetTickCount;
     use windows_sys::Win32::System::Threading::{
         OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -39,27 +42,61 @@ pub fn sample_foreground(redact_keywords: &[String]) -> ForegroundSample {
         EnumChildWindows, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
     };
 
+    unsafe fn lookup_exe_via_snapshot(pid: u32) -> Option<String> {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot.is_null() || snapshot == INVALID_HANDLE_VALUE {
+            return None;
+        }
+        let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+
+        let mut matched: Option<String> = None;
+        if Process32FirstW(snapshot, &mut entry) != 0 {
+            loop {
+                if entry.th32ProcessID == pid {
+                    let end = entry
+                        .szExeFile
+                        .iter()
+                        .position(|&ch| ch == 0)
+                        .unwrap_or(entry.szExeFile.len());
+                    let exe = OsString::from_wide(&entry.szExeFile[..end])
+                        .to_string_lossy()
+                        .to_string();
+                    if !exe.trim().is_empty() {
+                        matched = Some(exe);
+                    }
+                    break;
+                }
+                if Process32NextW(snapshot, &mut entry) == 0 {
+                    break;
+                }
+            }
+        }
+        CloseHandle(snapshot);
+        matched
+    }
+
     unsafe fn process_exe_from_pid(pid: u32) -> Option<String> {
         if pid == 0 {
             return None;
         }
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
-        if handle.is_null() {
-            return None;
+        if !handle.is_null() {
+            let mut buf = vec![0u16; 512];
+            let mut len = buf.len() as u32;
+            let ok = QueryFullProcessImageNameW(handle, 0, buf.as_mut_ptr(), &mut len);
+            CloseHandle(handle);
+            if ok != 0 && len > 0 {
+                let full = OsString::from_wide(&buf[..len as usize])
+                    .to_string_lossy()
+                    .to_string();
+                if let Some(name) = Path::new(&full).file_name().map(|n| n.to_string_lossy().to_string()) {
+                    return Some(name);
+                }
+            }
         }
-        let mut buf = vec![0u16; 512];
-        let mut len = buf.len() as u32;
-        let ok = QueryFullProcessImageNameW(handle, 0, buf.as_mut_ptr(), &mut len);
-        CloseHandle(handle);
-        if ok == 0 || len == 0 {
-            return None;
-        }
-        let full = OsString::from_wide(&buf[..len as usize])
-            .to_string_lossy()
-            .to_string();
-        Path::new(&full)
-            .file_name()
-            .map(|n| n.to_string_lossy().to_string())
+        // Fallback for elevated/Administrator foreground processes where OpenProcess fails
+        lookup_exe_via_snapshot(pid)
     }
 
     unsafe extern "system" fn child_pid_callback(hwnd: HWND, lparam: LPARAM) -> BOOL {

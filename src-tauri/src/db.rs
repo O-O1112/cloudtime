@@ -1,8 +1,9 @@
 use crate::models::{
     AppCategory, AppSettings, AppUsageRow, DailyTrendRow, DeepAnalytics, DrilldownItem,
-    EveningReport, HourlyBucket, OverviewStats, RadarScores, RuleItem, SettingsPatch,
-    SmartInsights, TodoItem, ViolationInsights, WindowUsageRow,
+    EveningReport, HourlyBucket, OverviewStats, RadarScores, RuleImportSummary, RuleItem,
+    SettingsPatch, SmartInsights, TodoItem, ViolationInsights, WindowUsageRow,
 };
+use crate::state::PendingActivityTick;
 use chrono::{Datelike, Duration, Local, NaiveDate, TimeZone};
 use rusqlite::{params, Connection, OptionalExtension};
 use std::collections::{BTreeMap, HashMap};
@@ -107,17 +108,24 @@ impl Database {
     }
 
     fn seed_defaults(&self) -> Result<(), String> {
+        let env_report_time = std::env::var("CLOUDTIME_DEFAULT_REPORT_TIME")
+            .ok()
+            .filter(|v| is_valid_hhmm(v.trim()))
+            .map(|v| v.trim().to_string())
+            .unwrap_or_else(|| "22:00".to_string());
+
         let defaults: &[(&str, &str)] = &[
             ("daily_limit_min", "360"),
             ("session_min", "45"),
             ("rest_min", "5"),
             ("snooze_min", "5"),
             ("idle_threshold_sec", "180"),
-            ("report_time", "22:00"),
+            ("report_time", &env_report_time),
             ("last_report_date", ""),
             ("custom_dialogue", "時間到囉！起來喝水吧～"),
             ("custom_mascot_data_url", ""),
             ("floating_enabled", "true"),
+            ("floating_behavior", "passthrough"),
             ("floating_x", "1220"),
             ("floating_y", "640"),
             ("whitelist_counts_for_break", "true"),
@@ -138,6 +146,25 @@ impl Database {
                     params![k, v],
                 )
                 .map_err(|e| e.to_string())?;
+        }
+
+        let v2_migrated: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT value FROM settings WHERE key = 'floating_behavior_passthrough_v1'",
+                [],
+                |r| r.get(0),
+            )
+            .ok();
+        if v2_migrated.is_none() {
+            let _ = self.conn.execute(
+                "UPDATE settings SET value = 'passthrough' WHERE key = 'floating_behavior' AND value = 'dodge'",
+                [],
+            );
+            let _ = self.conn.execute(
+                "INSERT OR REPLACE INTO settings (key, value) VALUES ('floating_behavior_passthrough_v1', '1')",
+                [],
+            );
         }
 
         let rule_count: i64 = self
@@ -241,6 +268,11 @@ impl Database {
                 .unwrap_or_else(|| "時間到囉！起來喝水吧～".to_string()),
             custom_mascot_data_url,
             floating_enabled: parse_bool("floating_enabled", true),
+            floating_behavior: match map.get("floating_behavior").map(|s| s.as_str()) {
+                Some("dodge") => "dodge".to_string(),
+                Some("fixed") => "fixed".to_string(),
+                _ => "passthrough".to_string(),
+            },
             floating_x: parse_i32("floating_x", 1220),
             floating_y: parse_i32("floating_y", 640),
             whitelist_counts_for_break: parse_bool("whitelist_counts_for_break", true),
@@ -291,6 +323,15 @@ impl Database {
         }
         if let Some(v) = patch.floating_enabled {
             self.set_setting("floating_enabled", if v { "true" } else { "false" })?;
+        }
+        if let Some(ref b) = patch.floating_behavior {
+            let clean = match b.as_str() {
+                "dodge" => "dodge",
+                "passthrough" => "passthrough",
+                "fixed" => "fixed",
+                _ => return Err("不支援的懸浮行為 / Unsupported floating behavior".to_string()),
+            };
+            self.set_setting("floating_behavior", clean)?;
         }
         if let Some(x) = patch.floating_x {
             self.set_setting("floating_x", &x.clamp(-3840, 7680).to_string())?;
@@ -413,6 +454,68 @@ impl Database {
         Ok(())
     }
 
+    /// Commits a batch of coalesced activity ticks in a single SQLite transaction.
+    pub fn flush_activity_batch(&self, ticks: &[PendingActivityTick]) -> Result<(), String> {
+        if ticks.is_empty() {
+            return Ok(());
+        }
+        self.conn
+            .execute_batch("BEGIN IMMEDIATE;")
+            .map_err(|e| e.to_string())?;
+        let res = (|| -> Result<(), String> {
+            for t in ticks {
+                self.record_activity_tick(
+                    &t.date_key,
+                    &t.app_name,
+                    &t.window_title,
+                    t.category,
+                    t.ts,
+                    t.step_sec,
+                    t.is_post_violation,
+                )?;
+                if t.is_post_violation {
+                    if let Some(vid) = t.active_violation_id {
+                        if t.step_sec > 0 {
+                            self.add_extra_sec_to_violation(vid, t.step_sec as u64)?;
+                        }
+                    }
+                }
+            }
+            Ok(())
+        })();
+        match res {
+            Ok(()) => self
+                .conn
+                .execute_batch("COMMIT;")
+                .map_err(|e| e.to_string()),
+            Err(err) => {
+                let _ = self.conn.execute_batch("ROLLBACK;");
+                Err(err)
+            }
+        }
+    }
+
+    pub fn prune_old_activity(&self, keep_days: i64) -> Result<usize, String> {
+        let cutoff = (Local::now() - Duration::days(keep_days.max(30)))
+            .format("%Y-%m-%d")
+            .to_string();
+        let removed_intervals = self
+            .conn
+            .execute(
+                "DELETE FROM activity_intervals WHERE date_key < ?1",
+                params![cutoff],
+            )
+            .map_err(|e| e.to_string())?;
+        let removed_violations = self
+            .conn
+            .execute(
+                "DELETE FROM violations WHERE date_key < ?1",
+                params![cutoff],
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(removed_intervals + removed_violations)
+    }
+
     pub fn list_rules(&self) -> Result<Vec<RuleItem>, String> {
         let mut stmt = self
             .conn
@@ -487,6 +590,84 @@ impl Database {
             .execute("DELETE FROM rules WHERE id = ?1", params![id])
             .map_err(|e| e.to_string())?;
         Ok(())
+    }
+
+    pub fn export_rules_json(&self) -> Result<String, String> {
+        let rules = self.list_rules()?;
+        let items: Vec<serde_json::Value> = rules
+            .into_iter()
+            .map(|r| {
+                serde_json::json!({
+                    "pattern": r.pattern,
+                    "match_type": r.match_type,
+                    "category": r.category.as_str(),
+                })
+            })
+            .collect();
+        let payload = serde_json::json!({
+            "app": "CloudTime",
+            "schema_version": 1,
+            "exported_at": Local::now().to_rfc3339(),
+            "rules": items,
+        });
+        serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())
+    }
+
+    pub fn import_rules_json(&self, raw_json: &str) -> Result<RuleImportSummary, String> {
+        #[derive(serde::Deserialize)]
+        struct IncomingRule {
+            pattern: String,
+            match_type: String,
+            category: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct RulesEnvelope {
+            rules: Vec<IncomingRule>,
+        }
+
+        let entries: Vec<IncomingRule> = if let Ok(env) = serde_json::from_str::<RulesEnvelope>(raw_json) {
+            env.rules
+        } else if let Ok(arr) = serde_json::from_str::<Vec<IncomingRule>>(raw_json) {
+            arr
+        } else {
+            return Err("規則 JSON 格式錯誤，請確認包含 rules 陣列".to_string());
+        };
+
+        let existing = self.list_rules()?;
+        let mut seen: std::collections::HashSet<(String, String)> = existing
+            .into_iter()
+            .map(|r| (r.pattern.trim().to_lowercase(), r.match_type))
+            .collect();
+
+        let mut imported = 0usize;
+        let mut skipped = 0usize;
+
+        for entry in entries.into_iter().take(200) {
+            let clean_pat: String = entry.pattern.trim().chars().take(80).collect();
+            let clean_type = entry.match_type.trim().to_lowercase();
+            let cat = match entry.category.trim().to_lowercase().as_str() {
+                "white" => AppCategory::White,
+                "black" => AppCategory::Black,
+                _ => {
+                    skipped += 1;
+                    continue;
+                }
+            };
+            if clean_pat.is_empty() || (clean_type != "exe" && clean_type != "title") {
+                skipped += 1;
+                continue;
+            }
+            let key = (clean_pat.to_lowercase(), clean_type.clone());
+            if seen.contains(&key) {
+                skipped += 1;
+                continue;
+            }
+            self.add_rule(&clean_pat, &clean_type, cat)?;
+            seen.insert(key);
+            imported += 1;
+        }
+
+        Ok(RuleImportSummary { imported, skipped })
     }
 
     pub fn record_violation(
@@ -668,6 +849,7 @@ impl Database {
                 "
                 DELETE FROM activity_intervals;
                 DELETE FROM violations;
+                DELETE FROM todos;
                 ",
             )
             .map_err(|e| e.to_string())?;
@@ -1354,7 +1536,7 @@ impl Database {
             .map_err(|e| e.to_string())?;
 
         let mut hourly_buckets: Vec<(u8, u64, u64)> = Vec::with_capacity(interval_rows.len());
-        let mut suggestion_rows: Vec<(String, String, AppCategory, u64)> = Vec::new();
+        let mut suggestion_rows: Vec<(String, String, AppCategory, u8, u64)> = Vec::new();
         let mut day_totals: BTreeMap<String, (u64, u64, u64)> = BTreeMap::new();
 
         for (dk, app, title, cat, started_at, dur) in interval_rows {
@@ -1362,7 +1544,7 @@ impl Database {
             let white_part = if cat == AppCategory::White { dur } else { 0 };
             hourly_buckets.push((hour, white_part, dur));
             if cat == AppCategory::Gray {
-                suggestion_rows.push((app, title, cat, dur));
+                suggestion_rows.push((app, title, cat, hour, dur));
             }
             let entry = day_totals.entry(dk).or_insert((0, 0, 0));
             match cat {
@@ -1402,7 +1584,7 @@ impl Database {
             })
             .collect();
 
-        let suggestions = crate::smart::build_smart_suggestions(&suggestion_rows, &rules);
+        let suggestions = crate::smart::build_smart_suggestions_with_behavior(&suggestion_rows, &rules);
         Ok(crate::smart::compute_smart_insights(
             &hourly_buckets,
             &viol_hours,
@@ -1624,5 +1806,86 @@ mod tests {
         assert_eq!(insights.suggestions.len(), 1);
         assert_eq!(insights.suggestions[0].pattern, "Cursor.exe");
         assert_eq!(insights.suggestions[0].suggested_category, AppCategory::White);
+    }
+
+    #[test]
+    fn test_clear_history_deletes_intervals_violations_and_todos() {
+        let db = Database::open_in_memory().unwrap();
+        db.record_activity_tick("2026-12-10", "Code.exe", "main.rs", AppCategory::White, 1000, 30, false)
+            .unwrap();
+        db.record_violation("2026-12-10", 1030, "chrome.exe", "YouTube", "esc")
+            .unwrap();
+        db.add_todo("待辦清理驗證", "lock_screen").unwrap();
+
+        db.clear_history().unwrap();
+
+        let ov = db.get_overview_stats("2026-12-10").unwrap();
+        assert_eq!(ov.white_sec, 0);
+        assert_eq!(db.count_violations_for_date("2026-12-10").unwrap(), 0);
+        assert!(db.list_todos(true).unwrap().is_empty());
+    }
+
+    #[test]
+    fn test_flush_activity_batch_and_prune_old_activity() {
+        let db = Database::open_in_memory().unwrap();
+        let today = Local::now().format("%Y-%m-%d").to_string();
+        let vid = db
+            .record_violation(&today, 2000, "chrome.exe", "YouTube", "esc")
+            .unwrap();
+        let batch = vec![
+            PendingActivityTick {
+                date_key: today.clone(),
+                app_name: "chrome.exe".to_string(),
+                window_title: "YouTube".to_string(),
+                category: AppCategory::Black,
+                ts: 2015,
+                step_sec: 15,
+                is_post_violation: true,
+                active_violation_id: Some(vid),
+            },
+            PendingActivityTick {
+                date_key: "2020-01-01".to_string(),
+                app_name: "Code.exe".to_string(),
+                window_title: "legacy".to_string(),
+                category: AppCategory::White,
+                ts: 1000,
+                step_sec: 20,
+                is_post_violation: false,
+                active_violation_id: None,
+            },
+        ];
+        db.flush_activity_batch(&batch).unwrap();
+
+        let ov_recent = db.get_overview_stats(&today).unwrap();
+        assert_eq!(ov_recent.black_sec, 15);
+        let extra: i64 = db
+            .conn
+            .query_row("SELECT extra_used_sec FROM violations WHERE id = ?1", [vid], |r| r.get(0))
+            .unwrap();
+        assert_eq!(extra, 15);
+
+        let removed = db.prune_old_activity(180).unwrap();
+        assert_eq!(removed, 1);
+        assert_eq!(db.get_overview_stats("2020-01-01").unwrap().white_sec, 0);
+        assert_eq!(db.get_overview_stats(&today).unwrap().black_sec, 15);
+    }
+
+    #[test]
+    fn test_export_and_import_rules_json_deduplicates_cleanly() {
+        let db = Database::open_in_memory().unwrap();
+        let exported = db.export_rules_json().unwrap();
+        assert!(exported.contains("\"rules\""));
+
+        let payload = r#"{
+            "rules": [
+                { "pattern": "Blender.exe", "match_type": "exe", "category": "white" },
+                { "pattern": "Code.exe", "match_type": "exe", "category": "white" },
+                { "pattern": "   ", "match_type": "title", "category": "black" }
+            ]
+        }"#;
+        let summary = db.import_rules_json(payload).unwrap();
+        assert_eq!(summary.imported, 1);
+        assert_eq!(summary.skipped, 2);
+        assert!(db.list_rules().unwrap().iter().any(|r| r.pattern == "Blender.exe"));
     }
 }

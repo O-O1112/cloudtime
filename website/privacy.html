@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>隱私權政策 / Privacy Policy — CloudTime</title>
+    <link rel="canonical" href="https://o-o1112.github.io/cloudtime/privacy.html" />
+    <meta name="description" content="CloudTime local-first privacy policy: zero telemetry, local SQLite storage, automatic sensitive title redaction, and full data wipe." />
     <style>
       body {
         margin: 0;
@@ -92,7 +94,7 @@
           <ul>
             <li><strong>Data Processed On-Device Only</strong>: Foreground executable name and window title, system input idle duration via Windows <code>GetLastInputInfo</code> (zero keylogging or screen recording), user-defined rules, quick-note todos, and violation timestamps.</li>
             <li><strong>Zero Telemetry &amp; No Cloud Transmission</strong>: All data stays locally inside <code>%LOCALAPPDATA%\com.cloudtime.assistant\cloudtime.db</code>. We do not embed ads, analytics SDKs, or remote sync servers.</li>
-            <li><strong>Automatic Title Redaction</strong>: Sensitive titles matching configured keywords (such as <code>1password</code>, <code>bitwarden</code>, <code>inprivate</code>, <code>incognito</code>, or <code>bank</code>) are redacted to <code>[已遮罩]</code> before storage.</li>
+            <li><strong>Automatic Title Redaction</strong>: Sensitive titles matching configured keywords (such as <code>1password</code>, <code>bitwarden</code>, <code>inprivate</code>, <code>incognito</code>, or <code>bank</code>) are scrubbed cleanly before storage (recorded locally with the redaction marker).</li>
             <li><strong>Export &amp; Deletion</strong>: Users may export all records to JSON or erase all local history at any time in Settings, and remove the local data directory to delete everything cleanly.</li>
           </ul>
           <h2>Contact</h2>

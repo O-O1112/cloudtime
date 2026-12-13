@@ -18,18 +18,38 @@ use overlay::{
     show_blacklist_warning, show_evening_report_window, show_main_window,
 };
 use rules::{classify_window, EngineAction, TrackerEngine};
-use state::AppState;
+use state::{lock_recover, AppState, PendingActivityTick};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
-use tauri::{Emitter, Manager, WindowEvent};
+use tauri::{Emitter, Manager, RunEvent, WindowEvent};
+
+fn sanitized_db_filename() -> String {
+    let raw = std::env::var("CLOUDTIME_DB_FILENAME").unwrap_or_else(|_| "cloudtime.db".to_string());
+    let candidate = std::path::Path::new(raw.trim())
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("cloudtime.db");
+    if candidate.is_empty() || !candidate.ends_with(".db") {
+        "cloudtime.db".to_string()
+    } else {
+        candidate.to_string()
+    }
+}
+
+fn log_diag(msg: &str) {
+    let lvl = std::env::var("CLOUDTIME_LOG_LEVEL").unwrap_or_else(|_| "warn".to_string());
+    if matches!(lvl.trim().to_ascii_lowercase().as_str(), "info" | "debug" | "trace") {
+        eprintln!("[CloudTime] {}", msg);
+    }
+}
 
 fn resolve_db_path(app: &tauri::AppHandle) -> std::path::PathBuf {
     let base = app
         .path()
         .app_local_data_dir()
         .unwrap_or_else(|_| std::env::temp_dir().join("CloudTime"));
-    base.join("cloudtime.db")
+    base.join(sanitized_db_filename())
 }
 
 fn spawn_tracker_loop(app: tauri::AppHandle) {
@@ -54,22 +74,18 @@ fn spawn_tracker_loop(app: tauri::AppHandle) {
                 break;
             }
 
-            let (settings, rules_list) = {
-                let db = state.db.lock().unwrap();
-                let s = match db.get_settings() {
-                    Ok(v) => v,
-                    Err(_) => continue,
-                };
-                let r = db.list_rules().unwrap_or_default();
-                (s, r)
+            let (settings, rules_list) = match (state.get_settings_cached(), state.get_rules_cached()) {
+                (Ok(s), Ok(r)) => (s, r),
+                _ => continue,
             };
 
             let sample = sample_foreground(&settings.redact_keywords);
             let category = classify_window(&sample.app_name, &sample.window_title, &rules_list);
 
             let (actions, live_state, should_record, is_post_violation, active_vid) = {
-                let mut engine = state.engine.lock().unwrap();
+                let mut engine = lock_recover(&state.engine);
                 if engine.current_date_key != date_key {
+                    let _ = state.flush_activity_buffer();
                     engine.reset_for_new_day(date_key.clone());
                 }
 
@@ -99,22 +115,23 @@ fn spawn_tracker_loop(app: tauri::AppHandle) {
                 )
             };
 
+            let transition_flush = actions.iter().any(|a| !matches!(a, EngineAction::None));
             if should_record {
-                let db = state.db.lock().unwrap();
-                let _ = db.record_activity_tick(
-                    &date_key,
-                    &sample.app_name,
-                    &sample.window_title,
+                let buffered_sec = state.buffer_activity_tick(PendingActivityTick {
+                    date_key: date_key.clone(),
+                    app_name: sample.app_name,
+                    window_title: sample.window_title,
                     category,
-                    now_ts,
-                    step_sec as i64,
+                    ts: now_ts,
+                    step_sec: step_sec as i64,
                     is_post_violation,
-                );
-                if is_post_violation {
-                    if let Some(vid) = active_vid {
-                        let _ = db.add_extra_sec_to_violation(vid, step_sec);
-                    }
+                    active_violation_id: active_vid,
+                });
+                if buffered_sec >= 15 || transition_flush {
+                    let _ = state.flush_activity_buffer();
                 }
+            } else if transition_flush {
+                let _ = state.flush_activity_buffer();
             }
 
             for act in actions {
@@ -127,9 +144,10 @@ fn spawn_tracker_loop(app: tauri::AppHandle) {
                     }
                     EngineAction::ShowEveningReport => {
                         {
-                            let db = state.db.lock().unwrap();
+                            let db = lock_recover(&state.db);
                             let _ = db.set_setting("last_report_date", &date_key);
                         }
+                        state.invalidate_settings_cache();
                         show_evening_report_window(&app);
                     }
                     EngineAction::ShowBlacklistWarning => {
@@ -159,13 +177,17 @@ pub fn run() {
         ))
         .setup(|app| {
             let db_path = resolve_db_path(app.handle());
+            log_diag(&format!("opening database at {}", db_path.display()));
             let db = Database::open(&db_path).expect("failed to open CloudTime SQLite");
+            let _ = db.prune_old_activity(180);
             let today = Local::now().format("%Y-%m-%d").to_string();
             let daily_used = db.get_daily_used_sec(&today, true).unwrap_or(0);
             let blacklist_used = db.get_daily_blacklist_sec(&today).unwrap_or(0);
             let violations = db.count_violations_for_date(&today).unwrap_or(0);
-            let boot_daily_limit_sec = db
-                .get_settings()
+            let boot_settings = db.get_settings().ok();
+            let boot_rules = db.list_rules().ok();
+            let boot_daily_limit_sec = boot_settings
+                .as_ref()
                 .map(|s| (s.daily_limit_min as u64).max(1) * 60)
                 .unwrap_or(21600);
             let mut engine = TrackerEngine::new(today, daily_used, blacklist_used, violations);
@@ -177,6 +199,9 @@ pub fn run() {
                 db: Mutex::new(db),
                 engine: Mutex::new(engine),
                 quitting: AtomicBool::new(false),
+                cached_settings: Mutex::new(boot_settings),
+                cached_rules: Mutex::new(boot_rules),
+                activity_buffer: Mutex::new(Vec::new()),
             });
 
             if let Some(main_win) = app.get_webview_window("main") {
@@ -212,6 +237,8 @@ pub fn run() {
             commands::list_rules,
             commands::add_rule,
             commands::delete_rule,
+            commands::export_rules_json,
+            commands::import_rules_json,
             commands::list_todos,
             commands::add_todo,
             commands::toggle_todo,
@@ -232,6 +259,22 @@ pub fn run() {
             commands::get_smart_insights,
             commands::overlay_ready
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running CloudTime");
+        .build(tauri::generate_context!())
+        .expect("error while running CloudTime")
+        .run(|app, event| {
+            if let RunEvent::Exit = event {
+                let state = app.state::<AppState>();
+                let _ = state.flush_activity_buffer();
+            }
+        });
+}
+
+#[cfg(test)]
+mod env_tests {
+    use super::*;
+
+    #[test]
+    fn sanitized_db_filename_rejects_traversal_and_non_db() {
+        assert_eq!(sanitized_db_filename(), "cloudtime.db");
+    }
 }

@@ -1,6 +1,6 @@
 use crate::models::{
     AppCategory, AppSettings, DeepAnalytics, DrilldownItem, EveningReport, LiveState, OverviewStats,
-    RuleItem, RuntimeInfo, SettingsPatch, SmartInsights, TodoItem,
+    RuleImportSummary, RuleItem, RuntimeInfo, SettingsPatch, SmartInsights, TodoItem,
 };
 use crate::overlay::{
     close_blacklist_warning, ensure_floating_mascot, handle_dismiss_alert,
@@ -9,15 +9,14 @@ use crate::overlay::{
 };
 use crate::rules::TrackerEngine;
 use crate::security::{decode_png_base64, validate_and_encode_mascot_image};
-use crate::state::AppState;
+use crate::state::{lock_recover, AppState};
 use chrono::Local;
 use tauri::{AppHandle, Emitter, State};
 
 #[tauri::command]
 pub fn get_live_state(state: State<'_, AppState>) -> Result<LiveState, String> {
-    let db = state.db.lock().unwrap();
-    let engine = state.engine.lock().unwrap();
-    let settings = db.get_settings()?;
+    let settings = state.get_settings_cached()?;
+    let engine = lock_recover(&state.engine);
     Ok(engine.to_live_state(&settings))
 }
 
@@ -26,8 +25,9 @@ pub fn get_overview_stats(
     date_key: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<OverviewStats, String> {
+    let _ = state.flush_activity_buffer();
     let dk = date_key.unwrap_or_else(|| Local::now().format("%Y-%m-%d").to_string());
-    let db = state.db.lock().unwrap();
+    let db = lock_recover(&state.db);
     db.get_overview_stats(&dk)
 }
 
@@ -36,7 +36,8 @@ pub fn get_deep_analytics(
     range_days: u32,
     state: State<'_, AppState>,
 ) -> Result<DeepAnalytics, String> {
-    let db = state.db.lock().unwrap();
+    let _ = state.flush_activity_buffer();
+    let db = lock_recover(&state.db);
     db.get_deep_analytics(range_days)
 }
 
@@ -46,7 +47,8 @@ pub fn get_app_drilldown(
     range_days: u32,
     state: State<'_, AppState>,
 ) -> Result<Vec<DrilldownItem>, String> {
-    let db = state.db.lock().unwrap();
+    let _ = state.flush_activity_buffer();
+    let db = lock_recover(&state.db);
     db.get_app_drilldown(&app_name, range_days)
 }
 
@@ -55,15 +57,15 @@ pub fn get_evening_report(
     date_key: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<EveningReport, String> {
+    let _ = state.flush_activity_buffer();
     let dk = date_key.unwrap_or_else(|| Local::now().format("%Y-%m-%d").to_string());
-    let db = state.db.lock().unwrap();
+    let db = lock_recover(&state.db);
     db.get_evening_report(&dk)
 }
 
 #[tauri::command]
 pub fn get_settings(state: State<'_, AppState>) -> Result<AppSettings, String> {
-    let db = state.db.lock().unwrap();
-    db.get_settings()
+    state.get_settings_cached()
 }
 
 #[tauri::command]
@@ -73,10 +75,11 @@ pub async fn update_settings(
     state: State<'_, AppState>,
 ) -> Result<AppSettings, String> {
     let updated = {
-        let db = state.db.lock().unwrap();
+        let db = lock_recover(&state.db);
         db.update_settings(&patch)?
     };
-    if patch.floating_enabled.is_some() {
+    state.set_settings_cache(updated.clone());
+    if patch.floating_enabled.is_some() || patch.floating_behavior.is_some() {
         ensure_floating_mascot(&app);
     }
     if patch.locale.is_some() {
@@ -84,7 +87,7 @@ pub async fn update_settings(
     }
     let _ = app.emit("settings://updated", updated.clone());
     let live = {
-        let engine = state.engine.lock().unwrap();
+        let engine = lock_recover(&state.engine);
         engine.to_live_state(&updated)
     };
     let _ = app.emit("state://tick", live);
@@ -99,10 +102,11 @@ pub fn upload_custom_mascot(
 ) -> Result<AppSettings, String> {
     let data_url = validate_and_encode_mascot_image(&bytes)?;
     let updated = {
-        let db = state.db.lock().unwrap();
+        let db = lock_recover(&state.db);
         db.set_setting("custom_mascot_data_url", &data_url)?;
         db.get_settings()?
     };
+    state.set_settings_cache(updated.clone());
     let _ = app.emit("settings://updated", updated.clone());
     Ok(updated)
 }
@@ -113,18 +117,18 @@ pub fn clear_custom_mascot(
     state: State<'_, AppState>,
 ) -> Result<AppSettings, String> {
     let updated = {
-        let db = state.db.lock().unwrap();
+        let db = lock_recover(&state.db);
         db.set_setting("custom_mascot_data_url", "")?;
         db.get_settings()?
     };
+    state.set_settings_cache(updated.clone());
     let _ = app.emit("settings://updated", updated.clone());
     Ok(updated)
 }
 
 #[tauri::command]
 pub fn list_rules(state: State<'_, AppState>) -> Result<Vec<RuleItem>, String> {
-    let db = state.db.lock().unwrap();
-    db.list_rules()
+    state.get_rules_cached()
 }
 
 #[tauri::command]
@@ -134,14 +138,44 @@ pub fn add_rule(
     category: AppCategory,
     state: State<'_, AppState>,
 ) -> Result<RuleItem, String> {
-    let db = state.db.lock().unwrap();
-    db.add_rule(&pattern, &match_type, category)
+    let item = {
+        let db = lock_recover(&state.db);
+        db.add_rule(&pattern, &match_type, category)?
+    };
+    state.invalidate_rules_cache();
+    Ok(item)
 }
 
 #[tauri::command]
 pub fn delete_rule(id: i64, state: State<'_, AppState>) -> Result<(), String> {
-    let db = state.db.lock().unwrap();
-    db.delete_rule(id)
+    {
+        let db = lock_recover(&state.db);
+        db.delete_rule(id)?;
+    }
+    state.invalidate_rules_cache();
+    Ok(())
+}
+
+#[tauri::command]
+pub fn export_rules_json(state: State<'_, AppState>) -> Result<String, String> {
+    let db = lock_recover(&state.db);
+    db.export_rules_json()
+}
+
+#[tauri::command]
+pub fn import_rules_json(
+    raw_json: String,
+    state: State<'_, AppState>,
+) -> Result<RuleImportSummary, String> {
+    if raw_json.len() > 512 * 1024 {
+        return Err("規則檔案過大（上限 512 KB）".to_string());
+    }
+    let summary = {
+        let db = lock_recover(&state.db);
+        db.import_rules_json(&raw_json)?
+    };
+    state.invalidate_rules_cache();
+    Ok(summary)
 }
 
 #[tauri::command]
@@ -149,7 +183,7 @@ pub fn list_todos(
     include_completed: bool,
     state: State<'_, AppState>,
 ) -> Result<Vec<TodoItem>, String> {
-    let db = state.db.lock().unwrap();
+    let db = lock_recover(&state.db);
     db.list_todos(include_completed)
 }
 
@@ -161,7 +195,7 @@ pub fn add_todo(
     state: State<'_, AppState>,
 ) -> Result<TodoItem, String> {
     let item = {
-        let db = state.db.lock().unwrap();
+        let db = lock_recover(&state.db);
         db.add_todo(&content, &source)?
     };
     let _ = app.emit("todos://updated", ());
@@ -175,7 +209,7 @@ pub fn toggle_todo(
     state: State<'_, AppState>,
 ) -> Result<TodoItem, String> {
     let item = {
-        let db = state.db.lock().unwrap();
+        let db = lock_recover(&state.db);
         db.toggle_todo(id)?
     };
     let _ = app.emit("todos://updated", ());
@@ -185,7 +219,7 @@ pub fn toggle_todo(
 #[tauri::command]
 pub fn delete_todo(id: i64, app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     {
-        let db = state.db.lock().unwrap();
+        let db = lock_recover(&state.db);
         db.delete_todo(id)?;
     }
     let _ = app.emit("todos://updated", ());
@@ -198,10 +232,10 @@ pub async fn start_rest(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<LiveState, String> {
+    let _ = state.flush_activity_buffer();
+    let settings = state.get_settings_cached()?;
     let live = {
-        let db = state.db.lock().unwrap();
-        let mut engine = state.engine.lock().unwrap();
-        let settings = db.get_settings()?;
+        let mut engine = lock_recover(&state.engine);
         let mins = rest_minutes.unwrap_or(settings.rest_min).clamp(1, 60);
         engine.begin_rest(mins);
         engine.to_live_state(&settings)
@@ -228,10 +262,10 @@ pub fn pause_tracking(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<LiveState, String> {
+    let _ = state.flush_activity_buffer();
+    let settings = state.get_settings_cached()?;
     let live = {
-        let db = state.db.lock().unwrap();
-        let mut engine = state.engine.lock().unwrap();
-        let settings = db.get_settings()?;
+        let mut engine = lock_recover(&state.engine);
         if minutes == 0 {
             engine.resume();
         } else {
@@ -245,10 +279,9 @@ pub fn pause_tracking(
 
 #[tauri::command]
 pub async fn trigger_test_alert(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let settings = state.get_settings_cached()?;
     let live = {
-        let db = state.db.lock().unwrap();
-        let mut engine = state.engine.lock().unwrap();
-        let settings = db.get_settings()?;
+        let mut engine = lock_recover(&state.engine);
         engine.mode = crate::models::TrackerMode::Alerting;
         engine.to_live_state(&settings)
     };
@@ -271,13 +304,14 @@ pub async fn open_evening_report(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 pub fn clear_history_data(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    state.clear_activity_buffer();
+    let settings = state.get_settings_cached()?;
     let live = {
-        let db = state.db.lock().unwrap();
+        let db = lock_recover(&state.db);
         db.clear_history()?;
-        let mut engine = state.engine.lock().unwrap();
+        let mut engine = lock_recover(&state.engine);
         let today = Local::now().format("%Y-%m-%d").to_string();
         *engine = TrackerEngine::new(today, 0, 0, 0);
-        let settings = db.get_settings()?;
         engine.to_live_state(&settings)
     };
     let _ = app.emit("state://tick", live);
@@ -388,8 +422,9 @@ pub fn set_autostart_enabled(enabled: bool, app: AppHandle) -> Result<RuntimeInf
 
 #[tauri::command]
 pub fn export_user_data(state: State<'_, AppState>) -> Result<String, String> {
+    let _ = state.flush_activity_buffer();
     let json = {
-        let db = state.db.lock().unwrap();
+        let db = lock_recover(&state.db);
         db.export_all_json()?
     };
     let base_dir = std::env::var("USERPROFILE")
@@ -407,7 +442,8 @@ pub fn get_smart_insights(
     range_days: Option<u32>,
     state: State<'_, AppState>,
 ) -> Result<SmartInsights, String> {
-    let db = state.db.lock().unwrap();
+    let _ = state.flush_activity_buffer();
+    let db = lock_recover(&state.db);
     db.get_smart_insights(range_days.unwrap_or(7))
 }
 

@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CloudTime — Windows Screen Time &amp; Focus Assistant</title>
+    <link rel="canonical" href="https://o-o1112.github.io/cloudtime/en/" />
     <link rel="alternate" hreflang="zh-Hant" href="https://o-o1112.github.io/cloudtime/" />
     <link rel="alternate" hreflang="en" href="https://o-o1112.github.io/cloudtime/en/" />
     <link rel="alternate" hreflang="x-default" href="https://o-o1112.github.io/cloudtime/en/" />
@@ -11,6 +12,12 @@
       name="description"
       content="100% local-first, zero-telemetry Windows 11/10 screen time assistant with variable break rhythms, blacklist guard, multi-monitor lockscreen notes, and evening reports."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="CloudTime — Windows Screen Time &amp; Focus Assistant" />
+    <meta property="og:description" content="100% local-first, zero-telemetry Windows 11/10 focus &amp; screen time assistant with lockscreen todo notes and evening reports." />
+    <meta property="og:url" content="https://o-o1112.github.io/cloudtime/en/" />
+    <meta property="og:image" content="https://o-o1112.github.io/cloudtime/assets/screenshots/overview-en.png" />
+    <meta name="twitter:card" content="summary_large_image" />
     <style>
       :root {
         --bg: #f3f6fb;
@@ -344,7 +351,7 @@
             id="mascotSpeech"
             style="background:#fff;color:#151d2e;padding:8px 18px;border-radius:999px;font-size:13px;font-weight:800;margin-bottom:14px;box-shadow:0 10px 24px rgba(15,23,42,0.18);"
           >
-            Time for a break! Stretch and hydrate.
+            In deep focus — keep your flow.
           </div>
           <svg class="mascot-float" width="150" height="150" viewBox="0 0 200 200" aria-label="CloudTime Mascot">
             <defs>
@@ -487,7 +494,7 @@
             ? 'Resting... Give your eyes a break.'
             : mode === 'angry'
             ? 'Blacklisted app detected. Take a break!'
-            : 'Time for a break! Stretch and hydrate.';
+            : 'In deep focus — keep your flow.';
       }
       try { localStorage.setItem('cloudtime_site_locale', 'en'); } catch (e) {}
     </script>

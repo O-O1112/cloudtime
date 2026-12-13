@@ -8,6 +8,7 @@ import type {
   EveningReport,
   LiveState,
   OverviewStats,
+  RuleImportSummary,
   RuleItem,
   RuntimeInfo,
   SettingsPatch,
@@ -44,6 +45,7 @@ const mockSettings: AppSettings = {
     : '時間到囉！起來喝水吧～',
   custom_mascot_data_url: null,
   floating_enabled: true,
+  floating_behavior: 'passthrough',
   floating_x: 1220,
   floating_y: 640,
   whitelist_counts_for_break: true,
@@ -355,17 +357,68 @@ export const tauriApi = {
 
   async getRuntimeInfo(): Promise<RuntimeInfo> {
     if (isTauriRuntime()) return invoke('get_runtime_info');
-    return { version: '0.1.2', is_msix: false, autostart_enabled: false };
+    return { version: '0.2.0', is_msix: false, autostart_enabled: false };
   },
 
   async setAutostartEnabled(enabled: boolean): Promise<RuntimeInfo> {
     if (isTauriRuntime()) return invoke('set_autostart_enabled', { enabled });
-    return { version: '0.1.2', is_msix: false, autostart_enabled: enabled };
+    return { version: '0.2.0', is_msix: false, autostart_enabled: enabled };
   },
 
   async exportUserData(): Promise<string> {
     if (isTauriRuntime()) return invoke('export_user_data');
     return 'Documents/CloudTime/CloudTime_資料備份_preview.json';
+  },
+
+  async exportRulesJson(): Promise<string> {
+    if (isTauriRuntime()) return invoke('export_rules_json');
+    return JSON.stringify(
+      {
+        app: 'CloudTime',
+        schema_version: 1,
+        rules: mockRules.map((r) => ({
+          pattern: r.pattern,
+          match_type: r.match_type,
+          category: r.category,
+        })),
+      },
+      null,
+      2,
+    );
+  },
+
+  async importRulesJson(rawJson: string): Promise<RuleImportSummary> {
+    if (isTauriRuntime()) return invoke('import_rules_json', { rawJson });
+    const parsed = JSON.parse(rawJson);
+    const list: Array<{ pattern?: string; match_type?: string; category?: string }> = Array.isArray(parsed)
+      ? parsed
+      : Array.isArray(parsed?.rules)
+      ? parsed.rules
+      : [];
+    let imported = 0;
+    let skipped = 0;
+    for (const entry of list) {
+      const pat = (entry.pattern ?? '').trim();
+      const mt = entry.match_type === 'exe' ? 'exe' : entry.match_type === 'title' ? 'title' : null;
+      const cat = entry.category === 'white' ? 'white' : entry.category === 'black' ? 'black' : null;
+      if (!pat || !mt || !cat) {
+        skipped++;
+        continue;
+      }
+      if (mockRules.some((r) => r.pattern.toLowerCase() === pat.toLowerCase() && r.match_type === mt)) {
+        skipped++;
+        continue;
+      }
+      mockRules.push({
+        id: Date.now() + imported,
+        pattern: pat,
+        match_type: mt,
+        category: cat,
+        created_at: Math.floor(Date.now() / 1000),
+      });
+      imported++;
+    }
+    return { imported, skipped };
   },
 
   async notifyOverlayReady(label: string): Promise<void> {

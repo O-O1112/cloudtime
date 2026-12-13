@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CloudTime — Windows Screen Time &amp; Focus Assistant</title>
+    <link rel="canonical" href="https://o-o1112.github.io/cloudtime/" />
     <link rel="alternate" hreflang="zh-Hant" href="https://o-o1112.github.io/cloudtime/" />
     <link rel="alternate" hreflang="en" href="https://o-o1112.github.io/cloudtime/en/" />
     <link rel="alternate" hreflang="x-default" href="https://o-o1112.github.io/cloudtime/en/" />
@@ -11,6 +12,12 @@
       name="description"
       content="100% local-first, zero-telemetry Windows 11/10 screen time assistant with variable break rhythms, blacklist guard, multi-monitor lockscreen notes, and evening reports."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="CloudTime — Windows Screen Time &amp; Focus Assistant" />
+    <meta property="og:description" content="100% local-first, zero-telemetry Windows 11/10 focus &amp; screen time assistant with lockscreen todo notes and evening reports." />
+    <meta property="og:url" content="https://o-o1112.github.io/cloudtime/" />
+    <meta property="og:image" content="https://o-o1112.github.io/cloudtime/assets/screenshots/overview-zh.png" />
+    <meta name="twitter:card" content="summary_large_image" />
     <style>
       :root {
         --bg: #f3f6fb;
@@ -347,7 +354,7 @@
             id="mascotSpeech"
             style="background:#fff;color:#151d2e;padding:8px 18px;border-radius:999px;font-size:13px;font-weight:800;margin-bottom:14px;box-shadow:0 10px 24px rgba(15,23,42,0.18);"
           >
-            時間到囉！起來喝水吧～
+            深度專注中，保持穩定節奏～
           </div>
           <svg class="mascot-float" width="150" height="150" viewBox="0 0 200 200" aria-label="CloudTime Mascot">
             <defs>
@@ -455,7 +462,7 @@
         <span>Copyright (c) 2026 O-O1112 / CloudTime Contributors (MIT License)</span>
         <span>
           <a href="./privacy.html" data-privacy-link data-i18n="footerPrivacy">隱私政策</a> ・
-          <a href="./en/">English</a> ・
+          <a id="footerLangSwitch" href="./en/">English</a> ・
           <a href="https://github.com/O-O1112/cloudtime">GitHub</a> ・
           <a href="https://github.com/O-O1112/cloudtime/issues" data-i18n="footerIssues">問題回報</a>
         </span>
@@ -479,7 +486,7 @@
           modeFocus: '專注中',
           modeRest: '休息中',
           modeAlert: '黑名單警戒',
-          speechNormal: '時間到囉！起來喝水吧～',
+          speechNormal: '深度專注中，保持穩定節奏～',
           speechHappy: '休息中，讓眼睛放鬆一下～',
           speechAngry: '偵測到黑名單，先休息一下吧！',
           f1Badge: '01 / 多螢幕全螢幕守護',
@@ -521,7 +528,7 @@
           modeFocus: 'Focus',
           modeRest: 'Resting',
           modeAlert: 'Blocked App',
-          speechNormal: 'Time for a break! Stretch and hydrate.',
+          speechNormal: 'In deep focus — keep your flow.',
           speechHappy: 'Resting... Give your eyes a break.',
           speechAngry: 'Blacklisted app detected. Take a break!',
           f1Badge: '01 / Multi-Monitor Screen Guard',
@@ -619,6 +626,11 @@
         document.querySelectorAll('[data-privacy-link]').forEach(function (el) {
           el.setAttribute('href', currentLocale === 'en' ? './privacy.html?lang=en' : './privacy.html?lang=zh-TW');
         });
+        var footerLang = document.getElementById('footerLangSwitch');
+        if (footerLang) {
+          footerLang.setAttribute('href', currentLocale === 'en' ? './?lang=zh-TW' : './en/');
+          footerLang.textContent = currentLocale === 'en' ? '繁體中文' : 'English';
+        }
         if (!skipUrlSync && window.history && window.history.replaceState) {
           try {
             var nextUrl = new URL(window.location.href);

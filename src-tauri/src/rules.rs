@@ -1,37 +1,65 @@
 use crate::models::{AppCategory, AppSettings, LiveState, MascotMood, RuleItem, TrackerMode};
 
+fn rule_matches(rule: &RuleItem, app_l: &str, title_l: &str) -> bool {
+    let pat = rule.pattern.trim().to_lowercase();
+    if pat.is_empty() {
+        return false;
+    }
+    match rule.match_type.as_str() {
+        "exe" => app_l == pat || app_l.contains(&pat),
+        _ => title_l.contains(&pat) || app_l.contains(&pat),
+    }
+}
+
+fn is_browser_exe(app_l: &str) -> bool {
+    matches!(
+        app_l,
+        "chrome.exe"
+            | "msedge.exe"
+            | "firefox.exe"
+            | "brave.exe"
+            | "opera.exe"
+            | "vivaldi.exe"
+            | "arc.exe"
+    )
+}
+
 pub fn classify_window(app_name: &str, window_title: &str, rules: &[RuleItem]) -> AppCategory {
     let app_l = app_name.to_lowercase();
     let title_l = window_title.to_lowercase();
 
-    // Blacklist priority first
-    for r in rules.iter().filter(|r| r.category == AppCategory::Black) {
-        let pat = r.pattern.trim().to_lowercase();
-        if pat.is_empty() {
-            continue;
-        }
-        let matched = match r.match_type.as_str() {
-            "exe" => app_l == pat || app_l.contains(&pat),
-            _ => title_l.contains(&pat) || app_l.contains(&pat),
-        };
-        if matched {
-            return AppCategory::Black;
-        }
+    // 1. Explicit blacklisted executable always blocks
+    if rules
+        .iter()
+        .any(|r| r.category == AppCategory::Black && r.match_type == "exe" && rule_matches(r, &app_l, &title_l))
+    {
+        return AppCategory::Black;
     }
 
-    // Whitelist second
-    for r in rules.iter().filter(|r| r.category == AppCategory::White) {
-        let pat = r.pattern.trim().to_lowercase();
-        if pat.is_empty() {
-            continue;
-        }
-        let matched = match r.match_type.as_str() {
-            "exe" => app_l == pat || app_l.contains(&pat),
-            _ => title_l.contains(&pat) || app_l.contains(&pat),
-        };
-        if matched {
-            return AppCategory::White;
-        }
+    // 2. Explicit whitelisted desktop/work executable protects editors/tools from filename title false-positives
+    //    (Browsers keep Black title priority so distracting web tabs remain catchable even if chrome.exe is whitelisted.)
+    if !is_browser_exe(&app_l)
+        && rules
+            .iter()
+            .any(|r| r.category == AppCategory::White && r.match_type == "exe" && rule_matches(r, &app_l, &title_l))
+    {
+        return AppCategory::White;
+    }
+
+    // 3. Title/keyword blacklist rules (catches browser tabs like YouTube / Bilibili)
+    if rules
+        .iter()
+        .any(|r| r.category == AppCategory::Black && rule_matches(r, &app_l, &title_l))
+    {
+        return AppCategory::Black;
+    }
+
+    // 4. White rules (title rules and browser exe rules after Black title check)
+    if rules
+        .iter()
+        .any(|r| r.category == AppCategory::White && rule_matches(r, &app_l, &title_l))
+    {
+        return AppCategory::White;
     }
 
     AppCategory::Gray
@@ -42,11 +70,20 @@ pub fn detect_meeting_context(app_name: &str, window_title: &str) -> bool {
     let title_l = window_title.to_lowercase();
     matches!(
         app_l.as_str(),
-        "zoom.exe" | "teams.exe" | "ms-teams.exe" | "ciscowebexstart.exe" | "webex.exe"
+        "zoom.exe"
+            | "teams.exe"
+            | "ms-teams.exe"
+            | "ciscowebexstart.exe"
+            | "webex.exe"
+            | "discord.exe"
     ) || title_l.contains("google meet")
         || title_l.contains("zoom meeting")
         || title_l.contains("microsoft teams")
         || title_l.contains("webex meeting")
+        || (title_l.contains("discord")
+            && (title_l.contains("voice")
+                || title_l.contains("call")
+                || title_l.contains("語音")))
 }
 
 #[derive(Debug, Clone)]
@@ -420,6 +457,7 @@ mod tests {
             custom_dialogue: "時間到".to_string(),
             custom_mascot_data_url: None,
             floating_enabled: true,
+            floating_behavior: "dodge".to_string(),
             floating_x: 100,
             floating_y: 100,
             whitelist_counts_for_break: true,
@@ -622,5 +660,55 @@ mod tests {
         let a3 = engine.step_tick(300, "Code.exe", "main.rs", AppCategory::White, 0, &settings, "14:10");
         assert!(matches!(a3.as_slice(), [EngineAction::ShowAlertOverlay]));
         assert_eq!(engine.mode, TrackerMode::Alerting);
+    }
+
+    #[test]
+    fn test_detect_meeting_context_supports_discord_voice() {
+        assert!(detect_meeting_context("Discord.exe", "#dev-lobby - Discord"));
+        assert!(detect_meeting_context("chrome.exe", "Discord | Voice Channel"));
+        assert!(!detect_meeting_context("chrome.exe", "GitHub Pull Requests"));
+    }
+
+    #[test]
+    fn test_white_exe_protects_against_black_title_false_positives() {
+        let rules = vec![
+            RuleItem {
+                id: 1,
+                pattern: "Code.exe".to_string(),
+                match_type: "exe".to_string(),
+                category: AppCategory::White,
+                created_at: 0,
+            },
+            RuleItem {
+                id: 2,
+                pattern: "youtube".to_string(),
+                match_type: "title".to_string(),
+                category: AppCategory::Black,
+                created_at: 0,
+            },
+            RuleItem {
+                id: 3,
+                pattern: "steam.exe".to_string(),
+                match_type: "exe".to_string(),
+                category: AppCategory::Black,
+                created_at: 0,
+            },
+        ];
+
+        // Code.exe editing youtube_api.ts stays White instead of false-positive Blacklist
+        assert_eq!(
+            classify_window("Code.exe", "youtube_api.ts - Visual Studio Code", &rules),
+            AppCategory::White
+        );
+        // Browsers on YouTube still hit Blacklist title rule
+        assert_eq!(
+            classify_window("chrome.exe", "YouTube - Music", &rules),
+            AppCategory::Black
+        );
+        // Explicit blacklisted exe always hits Blacklist
+        assert_eq!(
+            classify_window("steam.exe", "Library", &rules),
+            AppCategory::Black
+        );
     }
 }

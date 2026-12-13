@@ -38,6 +38,10 @@ const zhTW = {
         return '遊戲平台';
       case 'social_chat':
         return '社群動態';
+      case 'dynamic_focus':
+        return '行為高專注';
+      case 'dynamic_distraction':
+        return '晚間分心';
       default:
         return '智慧辨識';
     }
@@ -122,11 +126,21 @@ const zhTW = {
   reportTime: '每日戰績自動彈出',
   reportTimeHint: '每天這個時間點跳出今日總結戰績卡',
   toggleFloating: (on: boolean) => `桌面懸浮雲朵：${on ? '開' : '關'}`,
+  floatingBehaviorLabel: '懸浮雲防遮擋模式',
+  floatingBehaviorHint: '預設「點擊穿透」不會阻擋後方按鈕，游標滑過仍會顯示剩餘時間；按住 Ctrl 即可拖曳移動或雙擊開啟主畫面。',
+  floatingDodge: '智慧閃身',
+  floatingPassthrough: '點擊穿透',
+  floatingFixed: '固定不動',
   toggleBlacklistWarn: (on: boolean) => `黑名單警告：${on ? '開' : '關'}`,
   toggleWhiteBreak: (on: boolean) => `白名單計入休息：${on ? '開' : '關'}`,
   rulesTogglesHint: '「白名單計入休息」開啟時，使用工作軟體也會照常累積單次專注倒數；關閉則工作期間暫停定時休息提醒。',
   whitelist: '白名單',
   blacklist: '黑名單',
+  exportRulesBtn: '匯出規則',
+  importRulesBtn: '匯入規則',
+  rulesExportedNotice: '已匯出規則 JSON（cloudtime-rules.json）',
+  rulesImportedNotice: (imported: number, skipped: number) =>
+    `已匯入 ${imported} 筆新規則，略過 ${skipped} 筆重複／無效項目`,
   matchExe: 'exe',
   matchTitle: '標題',
   addRulePlaceholder: '+ App / 關鍵字',
@@ -258,6 +272,10 @@ const en: typeof zhTW = {
         return 'Gaming';
       case 'social_chat':
         return 'Social';
+      case 'dynamic_focus':
+        return 'Focus Habit';
+      case 'dynamic_distraction':
+        return 'Late Drift';
       default:
         return 'Detected';
     }
@@ -342,11 +360,21 @@ const en: typeof zhTW = {
   reportTime: 'Evening Report Time',
   reportTimeHint: 'Daily time to automatically display your end-of-day scorecard',
   toggleFloating: (on: boolean) => `Floating Mascot: ${on ? 'On' : 'Off'}`,
+  floatingBehaviorLabel: 'Mascot Anti-Block Mode',
+  floatingBehaviorHint: 'Default Click-Through lets clicks pass straight to windows behind while still showing remaining time on hover; hold Ctrl to drag or double-click.',
+  floatingDodge: 'Smart Dodge',
+  floatingPassthrough: 'Click-Through',
+  floatingFixed: 'Fixed',
   toggleBlacklistWarn: (on: boolean) => `Blacklist Alert: ${on ? 'On' : 'Off'}`,
   toggleWhiteBreak: (on: boolean) => `Whitelist Break Count: ${on ? 'On' : 'Off'}`,
   rulesTogglesHint: 'When "Whitelist Break Count" is On, focus apps still advance your break timer; turn Off to pause periodic break alerts while working in whitelisted apps.',
   whitelist: 'Whitelist',
   blacklist: 'Blacklist',
+  exportRulesBtn: 'Export Rules',
+  importRulesBtn: 'Import Rules',
+  rulesExportedNotice: 'Exported rules JSON (cloudtime-rules.json)',
+  rulesImportedNotice: (imported: number, skipped: number) =>
+    `Imported ${imported} rule${imported === 1 ? '' : 's'}, skipped ${skipped}`,
   matchExe: 'exe',
   matchTitle: 'Title',
   addRulePlaceholder: '+ App / Keyword',

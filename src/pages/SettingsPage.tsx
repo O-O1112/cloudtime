@@ -13,6 +13,7 @@ import type {
   AppCategory,
   AppSettings,
   MascotMood,
+  RuleImportSummary,
   RuleItem,
   RuntimeInfo,
   SettingsPatch,
@@ -31,6 +32,8 @@ interface SettingsPageProps {
   onReplayOnboarding: () => Promise<void>;
   onToggleAutostart: (enabled: boolean) => Promise<void>;
   onExportData: () => Promise<string>;
+  onExportRules?: () => Promise<string>;
+  onImportRules?: (rawJson: string) => Promise<RuleImportSummary>;
 }
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
@@ -46,6 +49,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onReplayOnboarding,
   onToggleAutostart,
   onExportData,
+  onExportRules,
+  onImportRules,
 }) => {
   const { locale, t } = useI18n();
   const [whiteInput, setWhiteInput] = useState('');
@@ -58,6 +63,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const rulesFileInputRef = useRef<HTMLInputElement | null>(null);
   const [dialogueDraft, setDialogueDraft] = useState(settings.custom_dialogue);
   const [sliderDraft, setSliderDraft] = useState({
     daily_limit_min: settings.daily_limit_min,
@@ -388,6 +394,36 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             {t.toggleSmartFlow(settings.smart_flow_protection)}
           </button>
         </div>
+        <div className="p-3 rounded-2xl bg-[#1E293B] space-y-2">
+          <div className="text-[11px] font-extrabold text-slate-300">{t.floatingBehaviorLabel}</div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {(
+              [
+                { id: 'passthrough', label: t.floatingPassthrough },
+                { id: 'dodge', label: t.floatingDodge },
+                { id: 'fixed', label: t.floatingFixed },
+              ] as const
+            ).map((opt) => {
+              const active = (settings.floating_behavior ?? 'passthrough') === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={!settings.floating_enabled}
+                  onClick={() => onUpdateSettings({ floating_behavior: opt.id })}
+                  className={`py-2 px-2 rounded-xl text-[11px] font-extrabold cursor-pointer transition disabled:opacity-40 ${
+                    active ? 'bg-[#3B5BFF] text-white' : 'bg-white/10 text-slate-300 hover:bg-white/15'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="text-[10px] font-semibold text-slate-400 leading-relaxed">
+            {t.floatingBehaviorHint}
+          </div>
+        </div>
         <p className="text-[11px] font-semibold text-slate-400 leading-relaxed px-1">
           {t.rulesTogglesHint}
         </p>
@@ -397,9 +433,65 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       <div className="lg:col-span-7 flex flex-col gap-5">
         <div className="rounded-[28px] p-6 bg-white bento-shadow border border-slate-100 space-y-4">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#2DD4BF]" />
-              <span className="text-xs font-extrabold text-[#151D2E]">{t.whitelist}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#2DD4BF]" />
+                <span className="text-xs font-extrabold text-[#151D2E]">{t.whitelist}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {onExportRules && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const jsonText = await onExportRules();
+                        const blob = new Blob([jsonText], { type: 'application/json' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'cloudtime-rules.json';
+                        a.click();
+                        URL.revokeObjectURL(url);
+                        setStatusNotice(t.rulesExportedNotice);
+                      } catch (err) {
+                        setStatusNotice(String(err));
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#F3F6FB] text-slate-600 hover:bg-slate-200 cursor-pointer"
+                  >
+                    {t.exportRulesBtn}
+                  </button>
+                )}
+                {onImportRules && (
+                  <>
+                    <input
+                      ref={rulesFileInputRef}
+                      type="file"
+                      accept=".json,application/json"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        try {
+                          const raw = await file.text();
+                          const res = await onImportRules(raw);
+                          setStatusNotice(t.rulesImportedNotice(res.imported, res.skipped));
+                        } catch (err) {
+                          setStatusNotice(String(err));
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => rulesFileInputRef.current?.click()}
+                      className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#EEF2FF] text-[#3730A3] hover:opacity-80 cursor-pointer"
+                    >
+                      {t.importRulesBtn}
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
             <div className="flex flex-wrap gap-2">
               {whiteRules.map((r) => (
@@ -664,7 +756,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#3B5BFF]" />
               <span className="text-xs font-extrabold text-[#151D2E]">
-                CloudTime v{runtimeInfo?.version ?? '0.1.2'}
+                CloudTime v{runtimeInfo?.version ?? '0.2.0'}
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#F3F6FB] text-slate-500">
                 {runtimeInfo?.is_msix ? t.msixStoreBadge : t.desktopBadge}

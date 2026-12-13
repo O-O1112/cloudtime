@@ -20,22 +20,22 @@
 ## 3. 分層實作項目
 
 ### 階段一：Rust 後端語系設定與系統匣同步
-- [models.rs](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/src/models.rs)：`AppSettings` 與 `SettingsPatch` 新增 `locale: String`。
-- [db.rs](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/src/db.rs)：`seed_defaults` 寫入 `"locale"`（Windows 偵測非 `zh` 時可預設 `"en"`，否則 `"zh-TW"`），於 `get_settings` / `update_settings` 驗證僅接受 `"zh-TW"` 或 `"en"`。
-- [tray.rs](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/src/tray.rs) 與 [commands.rs](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/src/commands.rs)：新增 `refresh_tray_locale(app, locale)`，切換語系時即時更新系統匣右鍵選單文字與 Tooltip；[overlay.rs](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src-tauri/src/overlay.rs) 配合目前語系設定視窗標題。
+- [models.rs](../../src-tauri/src/models.rs)：`AppSettings` 與 `SettingsPatch` 新增 `locale: String`。
+- [db.rs](../../src-tauri/src/db.rs)：`seed_defaults` 寫入 `"locale"`（Windows 偵測非 `zh` 時可預設 `"en"`，否則 `"zh-TW"`），於 `get_settings` / `update_settings` 驗證僅接受 `"zh-TW"` 或 `"en"`。
+- [tray.rs](../../src-tauri/src/tray.rs) 與 [commands.rs](../../src-tauri/src/commands.rs)：新增 `refresh_tray_locale(app, locale)`，切換語系時即時更新系統匣右鍵選單文字與 Tooltip；[overlay.rs](../../src-tauri/src/overlay.rs) 配合目前語系設定視窗標題。
 
 ### 階段二：前端 i18n 詞庫與全視窗介面雙語化
-- 新增 [src/i18n/translations.ts](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/i18n/translations.ts) 與 [src/types/models.ts](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/types/models.ts) 更新 `AppSettings`。
-- [App.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/App.tsx)：頂部導覽列右側新增精簡 `繁中 / EN` 切換膠囊按鈕，並將 `locale` 傳遞給各頁面。
+- 新增 [src/i18n/translations.ts](../../src/i18n/translations.ts) 與 [src/types/models.ts](../../src/types/models.ts) 更新 `AppSettings`。
+- [App.tsx](../../src/App.tsx)：頂部導覽列右側新增精簡 `繁中 / EN` 切換膠囊按鈕，並將 `locale` 傳遞給各頁面。
 - 全面雙語化所有頁面與圖表元件：
-  - 頁面：[OnboardingWizard.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/components/OnboardingWizard.tsx)（步驟 1 也提供快速切換語系）、[OverviewPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/OverviewPage.tsx)、[AnalyticsPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/AnalyticsPage.tsx)、[SettingsPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/SettingsPage.tsx)、[EveningReportPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/EveningReportPage.tsx)、[FullscreenAlertPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/FullscreenAlertPage.tsx)、[BlacklistWarningPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/BlacklistWarningPage.tsx)、[TrayPopoverPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/TrayPopoverPage.tsx)、[FloatingMascotPage.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/src/pages/FloatingMascotPage.tsx)。
+  - 頁面：[OnboardingWizard.tsx](../../src/components/OnboardingWizard.tsx)（步驟 1 也提供快速切換語系）、[OverviewPage.tsx](../../src/pages/OverviewPage.tsx)、[AnalyticsPage.tsx](../../src/pages/AnalyticsPage.tsx)、[SettingsPage.tsx](../../src/pages/SettingsPage.tsx)、[EveningReportPage.tsx](../../src/pages/EveningReportPage.tsx)、[FullscreenAlertPage.tsx](../../src/pages/FullscreenAlertPage.tsx)、[BlacklistWarningPage.tsx](../../src/pages/BlacklistWarningPage.tsx)、[TrayPopoverPage.tsx](../../src/pages/TrayPopoverPage.tsx)、[FloatingMascotPage.tsx](../../src/pages/FloatingMascotPage.tsx)。
   - 圖表：`DonutRatioChart`、`DualAreaTrendChart`、`FocusRadarChart`、`Heatmap7x24`、`Timeline24hChart`、`TreemapBlocks`、`WeeklyStackedChart`。
 
 ### 階段三：官網與 GitHub 雙語文件
-- [website/index.html](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/website/index.html)：導覽列新增 `繁中 / EN` 切換按鈕，支援依瀏覽器語系自動偵測、`localStorage` 記憶與全頁雙語即時切換（[website/privacy.html](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/website/privacy.html) 已有完整雙語）。
-- 新增 [README.en.md](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/README.en.md)，並在 [README.md](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/README.md) 頂部加上 `[繁體中文](README.md) | [English](README.en.md)` 導覽。
+- [website/index.html](../../website/index.html)：導覽列新增 `繁中 / EN` 切換按鈕，支援依瀏覽器語系自動偵測、`localStorage` 記憶與全頁雙語即時切換（[website/privacy.html](../../website/privacy.html) 已有完整雙語）。
+- 新增 [README.en.md](../../README.en.md)，並在 [README.md](../../README.md) 頂部加上 `[繁體中文](README.md) | [English](README.en.md)` 導覽。
 
 ### 階段四：測試、雙軌打包與 GitHub 更新
-- 於 [tests/render.test.tsx](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/tests/render.test.tsx) 新增英文切換渲染測試，於 Rust `db.rs` 新增 `locale` 驗證測試。
+- 於 [tests/render.test.tsx](../../tests/render.test.tsx) 新增英文切換渲染測試，於 Rust `db.rs` 新增 `locale` 驗證測試。
 - 執行 `npm run test`、`npm run build`、`cargo test`、`npm run tauri build`（NSIS `.exe`）與 `scripts/build-msix.ps1`（`.msix`）。
 - 推送更新至 GitHub `O-O1112/cloudtime` 觸發 CI 與 GitHub Pages 自動部署官網。

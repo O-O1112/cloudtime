@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MascotCloud } from '../components/MascotCloud';
 import { useI18n } from '../i18n/translations';
 import type { AppSettings, LiveState } from '../types/models';
@@ -17,6 +17,35 @@ export const FloatingMascotPage: React.FC<FloatingMascotPageProps> = ({
 }) => {
   const { t } = useI18n();
   const [hovered, setHovered] = useState(false);
+  const [backendHovered, setBackendHovered] = useState(false);
+  const [dodged, setDodged] = useState(false);
+
+  useEffect(() => {
+    const unlisteners: Array<() => void> = [];
+    let active = true;
+    import('@tauri-apps/api/event')
+      .then(async ({ listen }) => {
+        const u1 = await listen<boolean>('floating://dodged', (ev) => {
+          if (active) setDodged(Boolean(ev.payload));
+        });
+        const u2 = await listen<boolean>('floating://hovered', (ev) => {
+          if (active) setBackendHovered(Boolean(ev.payload));
+        });
+        if (active) {
+          unlisteners.push(u1, u2);
+        } else {
+          u1();
+          u2();
+        }
+      })
+      .catch(() => {
+        // Non-Tauri browser preview fallback
+      });
+    return () => {
+      active = false;
+      unlisteners.forEach((fn) => fn());
+    };
+  }, []);
 
   const remainingSession = Math.max(0, live.session_limit_sec - live.session_elapsed_sec);
   const pillText =
@@ -28,13 +57,24 @@ export const FloatingMascotPage: React.FC<FloatingMascotPageProps> = ({
       ? `+5m ${formatClockMMSS(remainingSession)}`
       : formatClockMMSS(remainingSession);
 
+  const isPassthrough = (settings?.floating_behavior ?? 'passthrough') === 'passthrough';
+  const isHovered = hovered || backendHovered;
+
   return (
     <div
       data-tauri-drag-region
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onDoubleClick={onOpenDashboard}
-      className="w-full h-full flex flex-col items-center justify-center bg-transparent select-none cursor-grab active:cursor-grabbing p-1"
+      className={`w-full h-full flex flex-col items-center justify-center bg-transparent select-none cursor-grab active:cursor-grabbing p-1 transition-all duration-300 ${
+        dodged
+          ? 'opacity-70 scale-90 -rotate-6'
+          : isPassthrough
+          ? isHovered
+            ? 'opacity-65 scale-95'
+            : 'opacity-95 scale-100'
+          : 'opacity-100 scale-100'
+      }`}
     >
       <div data-tauri-drag-region className="pointer-events-none">
         <MascotCloud
@@ -46,7 +86,7 @@ export const FloatingMascotPage: React.FC<FloatingMascotPageProps> = ({
 
       <div
         className={`mt-1 px-3 py-1 rounded-full text-xs font-extrabold shadow-lg flex items-center gap-1.5 transition-all duration-200 ${
-          hovered || live.active_category === 'black' || live.mode === 'resting' || live.smart_grace_active
+          isHovered || live.active_category === 'black' || live.mode === 'resting' || live.smart_grace_active
             ? 'opacity-100 translate-y-0'
             : 'opacity-0 -translate-y-1 pointer-events-none'
         }`}

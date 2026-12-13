@@ -3,7 +3,7 @@ use crate::overlay::{
     close_blacklist_warning, ensure_floating_mascot, show_alert_overlays, show_evening_report_window,
     show_main_window, toggle_tray_popover,
 };
-use crate::state::AppState;
+use crate::state::{lock_recover, AppState};
 use std::sync::atomic::Ordering;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -128,15 +128,13 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), String> {
             "tray_show" => show_main_window(app, Some("overview")),
             "tray_report" => show_evening_report_window(app),
             "tray_rest" => {
-                let live_opt = {
-                    let state = app.state::<AppState>();
-                    let db = state.db.lock().unwrap();
-                    let mut engine = state.engine.lock().unwrap();
-                    db.get_settings().ok().map(|s| {
-                        engine.begin_rest(s.rest_min);
-                        engine.to_live_state(&s)
-                    })
-                };
+                let state = app.state::<AppState>();
+                let _ = state.flush_activity_buffer();
+                let live_opt = state.get_settings_cached().ok().map(|s| {
+                    let mut engine = lock_recover(&state.engine);
+                    engine.begin_rest(s.rest_min);
+                    engine.to_live_state(&s)
+                });
                 if let Some(live) = live_opt {
                     close_blacklist_warning(app);
                     show_alert_overlays(app);
@@ -144,27 +142,25 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), String> {
                 }
             }
             "tray_pause" => {
-                let live_opt = {
-                    let state = app.state::<AppState>();
-                    let db = state.db.lock().unwrap();
-                    let mut engine = state.engine.lock().unwrap();
-                    db.get_settings().ok().map(|s| {
-                        if engine.mode == TrackerMode::Paused {
-                            engine.resume();
-                        } else {
-                            engine.pause(15);
-                        }
-                        engine.to_live_state(&s)
-                    })
-                };
+                let state = app.state::<AppState>();
+                let _ = state.flush_activity_buffer();
+                let live_opt = state.get_settings_cached().ok().map(|s| {
+                    let mut engine = lock_recover(&state.engine);
+                    if engine.mode == TrackerMode::Paused {
+                        engine.resume();
+                    } else {
+                        engine.pause(15);
+                    }
+                    engine.to_live_state(&s)
+                });
                 if let Some(live) = live_opt {
                     let _ = app.emit("state://tick", live);
                 }
             }
             "tray_float" => {
+                let state = app.state::<AppState>();
                 let updated_opt = {
-                    let state = app.state::<AppState>();
-                    let db = state.db.lock().unwrap();
+                    let db = lock_recover(&state.db);
                     if let Ok(s) = db.get_settings() {
                         let next = if s.floating_enabled { "false" } else { "true" };
                         let _ = db.set_setting("floating_enabled", next);
@@ -173,6 +169,9 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), String> {
                         None
                     }
                 };
+                if let Some(ref updated) = updated_opt {
+                    state.set_settings_cache(updated.clone());
+                }
                 ensure_floating_mascot(app);
                 if let Some(updated) = updated_opt {
                     let _ = app.emit("settings://updated", updated);
@@ -181,6 +180,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), String> {
             "tray_quit" => {
                 let state = app.state::<AppState>();
                 state.quitting.store(true, Ordering::Relaxed);
+                let _ = state.flush_activity_buffer();
                 app.exit(0);
             }
             _ => {}

@@ -7,7 +7,7 @@
   - `Identity Name`：以 Partner Center 核發值為準（打包腳本預設 `O-O1112.CloudTime`，可用 `-IdentityName` 覆寫）
   - `Publisher`：以 Partner Center 會員設定頁提供的 `CN=...` 為準（打包腳本可用 `-Publisher` 與 `-PublisherDisplay` 覆寫）
 - **類別**：生產力（`Productivity`）
-- **授權**：MIT License（[LICENSE](file:///C:/Users/liguo/.gemini/antigravity/scratch/cloudtime/LICENSE)）
+- **授權**：MIT License（[LICENSE](../../LICENSE)）
 - **公開官網網址**：`https://o-o1112.github.io/cloudtime/`
 - **隱私權政策網址（Microsoft Store 必填）**：`https://o-o1112.github.io/cloudtime/privacy.html`
 - **技術支援網址**：`https://github.com/O-O1112/cloudtime/issues`
@@ -62,7 +62,7 @@ npm run tauri build
 
 # 2. 使用 Partner Center 核發的 Identity / Publisher 產出 .msix
 powershell -ExecutionPolicy Bypass -File scripts/build-msix.ps1 `
-  -Version "0.1.0.0" `
+  -Version "0.2.0.0" `
   -IdentityName "您的IdentityName" `
   -Publisher "CN=您的PartnerCenterPublisherGUID" `
   -PublisherDisplay "您的發行者名稱"

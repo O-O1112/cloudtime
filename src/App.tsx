@@ -223,11 +223,19 @@ export const App: React.FC = () => {
   ) => {
     await tauriApi.addRule(pattern, matchType, category);
     setRules(await tauriApi.listRules());
+    if (view === 'main') {
+      tauriApi.getOverviewStats().then(setStats).catch(() => {});
+      tauriApi.getSmartInsights(rangeDays).then(setSmartInsights).catch(() => {});
+    }
   };
 
   const handleDeleteRule = async (id: number) => {
     await tauriApi.deleteRule(id);
     setRules(await tauriApi.listRules());
+    if (view === 'main') {
+      tauriApi.getOverviewStats().then(setStats).catch(() => {});
+      tauriApi.getSmartInsights(rangeDays).then(setSmartInsights).catch(() => {});
+    }
   };
 
   const handleAddTodo = async (content: string, source: 'lock_screen' | 'manual') => {
@@ -450,6 +458,13 @@ export const App: React.FC = () => {
                 setRuntimeInfo(await tauriApi.setAutostartEnabled(enabled));
               }}
               onExportData={() => tauriApi.exportUserData()}
+              onExportRules={() => tauriApi.exportRulesJson()}
+              onImportRules={async (rawJson) => {
+                const res = await tauriApi.importRulesJson(rawJson);
+                setRules(await tauriApi.listRules());
+                tauriApi.getSmartInsights(rangeDays).then(setSmartInsights).catch(() => {});
+                return res;
+              }}
             />
           )}
 
